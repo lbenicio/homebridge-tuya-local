@@ -99,7 +99,7 @@ export default class MatterAccessoryManager {
   }
 
   setExpectedDevices(devices: TuyaDeviceConfig[], disableSameNameSwitchMerging = false): void {
-    const configured = devices.filter((device) => !device.disabled && !device.hideFromMatter && MatterAccessoryManager.supportsType(device.type))
+    const configured = devices.filter((device) => !device.disabled && !device.hideFromHome && !device.hideFromMatter && MatterAccessoryManager.supportsType(device.type))
     const switchCounts = new Map<string, number>()
     if (!disableSameNameSwitchMerging) {
       configured
@@ -135,7 +135,7 @@ export default class MatterAccessoryManager {
     if (!matter) return
 
     const deviceId = String(device.context.id)
-    if (device.context.hideFromMatter) return
+    if (device.context.hideFromHome || device.context.hideFromMatter) return
     this.knownDevices.set(deviceId, device)
     const recordKey = this.deviceRecordKeys.get(deviceId) || deviceId
     const existing = this.accessories.get(recordKey)

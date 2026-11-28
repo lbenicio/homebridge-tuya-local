@@ -35,11 +35,14 @@ Add the plugin to the `platforms` array in your Homebridge `config.json`.
 | `model`        | No       | Model name shown in HomeKit                                           |
 | `version`      | No       | Tuya protocol version (`3.1`, `3.3`, `3.4`, or `3.5`)                 |
 | `disabled`     | No       | Skip this device and remove it from HomeKit, keeping its config       |
+| `hideFromHome` | No       | Do not publish to Apple Home or Matter; keep the device connected    |
 | `hideFromMatter` | No      | Keep the device in Homebridge, but do not publish it to Matter         |
 
 Homebridge Config UI X accessory-layout hiding is stored by the UI and is not exposed to
-platform plugins. Use `hideFromMatter: true` for a device that should remain available in
-Homebridge but should not be exposed through the Homebridge Matter bridge.
+platform plugins, so it cannot be mirrored automatically. Use `hideFromHome: true` to keep a
+device connected to the plugin but omit it from both Apple Home and the Matter bridge. Use
+`hideFromMatter: true` when the device should remain in Apple Home but not be exposed through
+Matter.
 
 Switch devices with the same name are merged into one Matter accessory by default. Set
 `disableSameNameSwitchMerging: true` at the platform level to keep them separate, for example

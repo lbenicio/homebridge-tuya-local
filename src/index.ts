@@ -290,7 +290,8 @@ class TuyaLocalPlatform {
       })
       this.deviceInstances.set(deviceId, device)
       if (this._isHomeKitHidden(config)) {
-        this.log.info('Keeping %s connected for child devices without publishing it to HomeKit.', config.name)
+        if (config.hideFromHome) this.log.info('Keeping %s connected without publishing it to Apple Home or Matter.', config.name)
+        else this.log.info('Keeping %s connected for child devices without publishing it to HomeKit.', config.name)
         device._connect()
         return
       }
@@ -305,7 +306,7 @@ class TuyaLocalPlatform {
     const type = String(device.type || '')
       .trim()
       .toLowerCase()
-    return type === 'gateway' || type === 'zigbeegateway'
+    return Boolean(device.hideFromHome) || type === 'gateway' || type === 'zigbeegateway'
   }
 
   registerPlatformAccessories(platformAccessories: any | any[]): void {

@@ -60,6 +60,7 @@ export interface TuyaDeviceConfig {
   useCachedState?: boolean
   fake?: boolean
   disabled?: boolean
+  hideFromHome?: boolean
   hideFromMatter?: boolean
   manufacturer?: string
   model?: string

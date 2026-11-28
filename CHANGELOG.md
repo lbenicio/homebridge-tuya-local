@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Added per-device Matter hiding and automatic Matter grouping for same-named `Switch` devices. Set `disableSameNameSwitchMerging` to `true` to keep them separate.
+- Added `hideFromHome` to keep a device connected while excluding it from Apple Home and Matter.
 
 ## [2.1.0] - 2026-11-24
 

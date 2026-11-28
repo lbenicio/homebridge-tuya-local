@@ -88,8 +88,9 @@ Matter currently supports on/off lights and outlets, dimmable lights, tunable-wh
 Same-named `Switch` devices are combined into one Matter accessory, with each switch position
 represented by a single shared control. This is useful for multi-way wiring. Set
 `disableSameNameSwitchMerging: true` in the platform configuration to keep matching switches
-separate. To suppress an individual device from Matter while keeping it in Homebridge, set
-`hideFromMatter: true` on that device.
+separate. Set `hideFromHome: true` to keep a device connected to the plugin but omit it from
+Apple Home and Matter. Use `hideFromMatter: true` to keep it in Apple Home while omitting it
+from Matter.
 
 Homebridge's Matter implementation is community-provided and is not CSA-certified; controllers may show an uncertified-device warning during pairing. See the [Homebridge Matter documentation](https://github.com/homebridge/homebridge#matter-support).
 

@@ -230,6 +230,15 @@
                 "functionBody": "return model.devices && model.devices[arrayIndices].type !== 'null';"
               }
             },
+            "hideFromHome": {
+              "title": "Hide from Apple Home and Matter",
+              "description": "Do not publish this device to Apple Home or the Matter bridge. Keep it connected for child devices.",
+              "type": "boolean",
+              "default": false,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices].type !== 'null';"
+              }
+            },
             "hideFromMatter": {
               "title": "Hide from Matter",
               "description": "Keep this device available in Homebridge, but do not publish it through the Homebridge Matter bridge.",
