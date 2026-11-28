@@ -60,6 +60,7 @@ export interface TuyaDeviceConfig {
   useCachedState?: boolean
   fake?: boolean
   disabled?: boolean
+  hideFromMatter?: boolean
   manufacturer?: string
   model?: string
   [key: string]: any
@@ -76,6 +77,7 @@ export interface TuyaPlatformConfig {
   name?: string
   devices: TuyaDeviceConfig[]
   linkedSwitchGroups?: LinkedSwitchGroup[]
+  disableSameNameSwitchMerging?: boolean
 }
 
 export interface LinkedSwitchMember {
@@ -141,3 +143,4 @@ export interface ValveType {
   SHOWER_HEAD: 2
   WATER_FAUCET: 3
 }
+

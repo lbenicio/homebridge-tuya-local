@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added per-device Matter hiding and automatic Matter grouping for same-named `Switch` devices. Set `disableSameNameSwitchMerging` to `true` to keep them separate.
+
 ## [2.1.0] - 2026-11-24
 
 ### Added
@@ -41,3 +45,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release of the Homebridge Tuya Local plugin for controlling Tuya devices over the LAN.
 - Added Tuya LAN protocol support for versions 3.1, 3.3, and 3.4, with UDP device discovery.
 - Added HomeKit accessory support for the documented device types.
+

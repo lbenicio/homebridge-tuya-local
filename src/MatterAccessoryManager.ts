@@ -17,6 +17,7 @@ type MatterApi = {
 
 type MatterPlatformApi = {
   matter?: MatterApi
+  hap?: { uuid?: { generate: (input: string) => string } }
 }
 
 type MatterDevice = {
@@ -40,6 +41,7 @@ type MatterEndpoint = {
 type MatterRecord = {
   accessory: any
   device: MatterDevice
+  devices: MatterDevice[]
   endpoints: MatterEndpoint[]
   listener: (changes: DPSState, state: DPSState) => void
   registered: boolean
@@ -71,6 +73,9 @@ const clamp = (value: number, minimum: number, maximum: number): number => Math.
 export default class MatterAccessoryManager {
   private readonly accessories = new Map<string, MatterRecord>()
   private readonly cachedAccessories = new Map<string, any>()
+  private readonly knownDevices = new Map<string, MatterDevice>()
+  private readonly deviceRecordKeys = new Map<string, string>()
+  private readonly recordLifecycle = new Map<string, Promise<void>>()
   private expectedDeviceIds = new Set<string>()
 
   constructor(
@@ -93,8 +98,32 @@ export default class MatterAccessoryManager {
     }
   }
 
+  setExpectedDevices(devices: TuyaDeviceConfig[], disableSameNameSwitchMerging = false): void {
+    const configured = devices.filter((device) => !device.disabled && !device.hideFromMatter && MatterAccessoryManager.supportsType(device.type))
+    const switchCounts = new Map<string, number>()
+    if (!disableSameNameSwitchMerging) {
+      configured
+        .filter((device) => String(device.type).trim().toLowerCase() === 'switch')
+        .forEach((device) => {
+          const key = this.switchGroupKey(device.name)
+          if (key) switchCounts.set(key, (switchCounts.get(key) || 0) + 1)
+        })
+    }
+
+    this.deviceRecordKeys.clear()
+    const expectedIds = new Set<string>()
+    configured.forEach((device) => {
+      const deviceId = String(device.id).trim()
+      const groupKey = String(device.type).trim().toLowerCase() === 'switch' ? this.switchGroupKey(device.name) : undefined
+      const recordKey = groupKey && (switchCounts.get(groupKey) || 0) > 1 ? groupKey : deviceId
+      this.deviceRecordKeys.set(deviceId, recordKey)
+      expectedIds.add(recordKey)
+    })
+    this.setExpectedDeviceIds(expectedIds)
+  }
+
   configureAccessory(accessory: any): void {
-    const deviceId = accessory?.context?.deviceId
+    const deviceId = accessory?.context?.recordId || accessory?.context?.deviceId
     if (typeof deviceId !== 'string' || !deviceId) return
 
     this.cachedAccessories.set(deviceId, accessory)
@@ -106,17 +135,33 @@ export default class MatterAccessoryManager {
     if (!matter) return
 
     const deviceId = String(device.context.id)
-    if (this.accessories.has(deviceId)) return
+    if (device.context.hideFromMatter) return
+    this.knownDevices.set(deviceId, device)
+    const recordKey = this.deviceRecordKeys.get(deviceId) || deviceId
+    const existing = this.accessories.get(recordKey)
+    if (existing?.devices.some((member) => String(member.context.id) === deviceId)) return
 
-    const definition = this.createDefinition(matter, device)
+    const groupDevices = recordKey === deviceId
+      ? [device]
+      : Array.from(this.knownDevices.values()).filter((member) => this.deviceRecordKeys.get(String(member.context.id)) === recordKey)
+    if (existing) this.clearRecord(recordKey, existing)
+    this.createRecord(matter, recordKey, groupDevices)
+  }
+
+  private createRecord(matter: MatterApi, recordKey: string, devices: MatterDevice[]): void {
+    if (!devices.length) return
+    const device = devices[0]
+
+    const definition = this.createDefinition(matter, device, recordKey, devices)
     if (!definition) {
-      this.log.info('No Matter mapping is available for %s (%s); keeping it on HomeKit only.', device.context.name || deviceId, device.context.type)
+      this.log.info('No Matter mapping is available for %s (%s); keeping it on HomeKit only.', device.context.name || recordKey, device.context.type)
       return
     }
 
     const record: MatterRecord = {
       ...definition,
       device,
+      devices,
       registered: false,
       removed: false,
       listener: (changes, state) => {
@@ -126,47 +171,63 @@ export default class MatterAccessoryManager {
       },
     }
 
-    this.accessories.set(deviceId, record)
-    device.on('change', record.listener)
-    void this.register(matter, deviceId, record)
+    this.accessories.set(recordKey, record)
+    devices.forEach((member) => member.on('change', record.listener))
+    this.scheduleRegister(matter, recordKey, record)
   }
 
   remove(deviceId: string): void {
-    const record = this.accessories.get(deviceId)
-    const cached = this.cachedAccessories.get(deviceId)
-    this.accessories.delete(deviceId)
-    this.cachedAccessories.delete(deviceId)
-
-    if (record) {
-      record.removed = true
-      if (record.retryTimer) clearTimeout(record.retryTimer)
-      record.device.off?.('change', record.listener)
+    const recordKey = this.deviceRecordKeys.get(deviceId) || deviceId
+    this.knownDevices.delete(deviceId)
+    this.deviceRecordKeys.delete(deviceId)
+    const record = this.accessories.get(recordKey)
+    if (record) this.clearRecord(recordKey, record)
+    else {
+      const cached = this.cachedAccessories.get(recordKey)
+      if (cached) void this.unregisterCached(recordKey, cached)
     }
 
-    const accessory = record?.accessory || cached
-    if (!accessory || !this.api.matter || (record && !record.registered)) return
-
-    void this.api.matter.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]).catch((error: unknown) => {
-      this.log.debug('Matter accessory %s could not be unregistered: %s', accessory.displayName, error)
-    })
+    const remaining = Array.from(this.knownDevices.values()).filter((member) => this.deviceRecordKeys.get(String(member.context.id)) === recordKey)
+    if (remaining.length && this.api.matter) this.createRecord(this.api.matter, recordKey, remaining)
   }
 
-  private createDefinition(matter: MatterApi, device: MatterDevice): Omit<MatterRecord, 'device' | 'listener' | 'registered' | 'removed' | 'retryTimer'> | undefined {
+  private clearRecord(recordKey: string, record: MatterRecord): void {
+    if (this.accessories.get(recordKey) === record) this.accessories.delete(recordKey)
+    record.removed = true
+    if (record.retryTimer) clearTimeout(record.retryTimer)
+    record.devices.forEach((device) => device.off?.('change', record.listener))
+    this.cachedAccessories.delete(recordKey)
+    const previousLifecycle = this.recordLifecycle.get(recordKey) || Promise.resolve()
+    const cleanup = previousLifecycle.catch(() => undefined).then(async () => {
+      if (!record.registered || !this.api.matter) return
+      try {
+        await this.api.matter.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [record.accessory])
+      } catch (error) {
+        this.log.debug('Matter accessory %s could not be unregistered: %s', record.accessory.displayName, error)
+      }
+    })
+    this.recordLifecycle.set(recordKey, cleanup)
+  }
+
+  private createDefinition(matter: MatterApi, device: MatterDevice, recordKey: string, devices: MatterDevice[]): Omit<MatterRecord, 'device' | 'devices' | 'listener' | 'registered' | 'removed' | 'retryTimer'> | undefined {
     const context = device.context
     const type = String(context.type || '').toLowerCase()
+    const accessoryUUID = recordKey === String(context.id)
+      ? context.UUID
+      : this.api.hap?.uuid?.generate(`homebridge-tuya-local:matter:${recordKey}`) || context.UUID
     const identity = {
-      UUID: context.UUID,
+      UUID: accessoryUUID,
       displayName: context.name || context.id,
       manufacturer: context.manufacturer || 'Tuya',
       model: context.model || context.type,
       // Matter controllers can read serial numbers, so publish a stable value
       // derived from the Homebridge UUID instead of the raw Tuya device ID.
-      serialNumber: String(context.UUID || '')
+      serialNumber: String(accessoryUUID || '')
         .replace(/[^a-f0-9]/gi, '')
         .slice(-12)
         .toUpperCase(),
       // Keep LAN keys and addresses out of the Matter accessory cache.
-      context: { deviceId: String(context.id) },
+      context: { deviceId: recordKey, recordId: recordKey, memberDeviceIds: devices.map((member) => String(member.context.id)) },
     }
 
     let endpoints: MatterEndpoint[] | undefined
@@ -174,7 +235,7 @@ export default class MatterAccessoryManager {
     else if (type === 'twlight') endpoints = [this.createColorTemperatureLightEndpoint(matter, device)]
     else if (POWER_TYPES.has(type)) endpoints = [this.createOnOffEndpoint(matter, device, this.getPowerDp(context, type), OUTLET_TYPES.has(type) ? matter.deviceTypes.OnOffOutlet : matter.deviceTypes.OnOffLight)]
     else if (type === 'multioutlet' || type === 'custommultioutlet') endpoints = this.createMultiOutletEndpoints(matter, device, type)
-    else if (type === 'switch') endpoints = this.createSwitchEndpoints(matter, device)
+    else if (type === 'switch') endpoints = devices.length > 1 ? this.createSwitchGroupEndpoints(matter, devices) : this.createSwitchEndpoints(matter, device)
     else if (type === 'fan') endpoints = [this.createFanEndpoint(matter, device)]
     else if (type === 'fanlight') endpoints = this.createFanLightEndpoints(matter, device)
     else if (SENSOR_TYPES.has(type)) endpoints = this.createSensorEndpoints(matter, device)
@@ -350,6 +411,55 @@ export default class MatterAccessoryManager {
       // sends commands to another node), not a relay with an on/off output.
       return this.createOnOffEndpoint(matter, device, String(position), matter.deviceTypes.OnOffOutlet, position === 1 ? undefined : `switch-${position}`, `${device.context.name || device.context.id} ${name}`)
     })
+  }
+
+  private createSwitchGroupEndpoints(matter: MatterApi, devices: MatterDevice[]): MatterEndpoint[] {
+    const switchCount = Math.max(...devices.map((device) => clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32)))
+    const groupName = devices[0].context.name || devices[0].context.id
+    return Array.from({ length: switchCount }, (_value, index) => {
+      const position = index + 1
+      const targets = devices.filter((device) => clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32) >= position)
+      const dp = String(position)
+      const read = (): boolean => targets.some((device) => toBoolean(device.state[dp]))
+      const write = (value: boolean): void => {
+        const errors: unknown[] = []
+        targets.forEach((device) => {
+          try {
+            this.write(device, { [dp]: value })
+          } catch (error) {
+            errors.push(error)
+          }
+        })
+        if (errors.length === targets.length) throw errors[0]
+      }
+      const subtype = position === 1 ? undefined : `switch-${position}`
+      return {
+        id: subtype,
+        displayName: `${groupName} Switch ${position}`,
+        deviceType: matter.deviceTypes.OnOffOutlet,
+        dependencies: [dp],
+        clusters: () => ({ onOff: { onOff: read() } }),
+        handlers: {
+          onOff: {
+            on: () => write(true),
+            off: () => write(false),
+            toggle: () => write(!read()),
+          },
+        },
+        getState: (cluster, attribute) => (cluster === matter.clusterNames.OnOff && attribute === 'onOff' ? read() : undefined),
+      }
+    })
+  }
+
+  private switchGroupKey(name: unknown): string | undefined {
+    const normalized = String(name || '').trim().normalize('NFKC').toLowerCase()
+    return normalized ? `switch-group:${normalized}` : undefined
+  }
+
+  private scheduleRegister(matter: MatterApi, recordKey: string, record: MatterRecord): void {
+    const previousLifecycle = this.recordLifecycle.get(recordKey) || Promise.resolve()
+    const registration = previousLifecycle.catch(() => undefined).then(() => this.register(matter, recordKey, record))
+    this.recordLifecycle.set(recordKey, registration)
   }
 
   private createFanEndpoint(matter: MatterApi, device: MatterDevice, id?: string, displayName = device.context.name || device.context.id): MatterEndpoint {
@@ -599,3 +709,4 @@ export default class MatterAccessoryManager {
     }
   }
 }
+

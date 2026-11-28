@@ -35,6 +35,16 @@ Add the plugin to the `platforms` array in your Homebridge `config.json`.
 | `model`        | No       | Model name shown in HomeKit                                           |
 | `version`      | No       | Tuya protocol version (`3.1`, `3.3`, `3.4`, or `3.5`)                 |
 | `disabled`     | No       | Skip this device and remove it from HomeKit, keeping its config       |
+| `hideFromMatter` | No      | Keep the device in Homebridge, but do not publish it to Matter         |
+
+Homebridge Config UI X accessory-layout hiding is stored by the UI and is not exposed to
+platform plugins. Use `hideFromMatter: true` for a device that should remain available in
+Homebridge but should not be exposed through the Homebridge Matter bridge.
+
+Switch devices with the same name are merged into one Matter accessory by default. Set
+`disableSameNameSwitchMerging: true` at the platform level to keep them separate, for example
+when you need to rename them independently. This option only affects devices configured as
+`Switch`; other device types are never merged by name.
 
 ::: tip
 The `type` value is case-insensitive. `"SimpleLight"`, `"simplelight"`, and `"SIMPLELIGHT"` all work.
@@ -104,3 +114,4 @@ Add multiple entries to the `devices` array:
 ## Device-Specific Options
 
 Some device types accept additional context parameters. See the [Supported Device Types](./device-types) page for details.
+
