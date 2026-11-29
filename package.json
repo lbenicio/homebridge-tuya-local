@@ -1,6 +1,6 @@
 {
   "name": "@lbenicio/homebridge-tuya-local",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Homebridge plugin to control Tuya devices locally over LAN",
   "author": "Leonardo Benicio <hi@lbenicio.dev>",
   "license": "GPL-3.0-only",
@@ -67,7 +67,25 @@
       "main"
     ],
     "plugins": [
-      "@semantic-release/commit-analyzer",
+      [
+        "@semantic-release/commit-analyzer",
+        {
+          "releaseRules": [
+            {
+              "type": "feat",
+              "scope": "matter",
+              "subject": "merge same-name switches and support hidden devices",
+              "release": "patch"
+            },
+            {
+              "type": "feat",
+              "scope": "home",
+              "subject": "hide selected devices from Apple Home and Matter",
+              "release": "patch"
+            }
+          ]
+        }
+      ],
       "./scripts/semantic-release-changelog.mjs",
       "@semantic-release/npm",
       "@semantic-release/github",
