@@ -36,19 +36,19 @@
     "@eslint/js": "^10.0.1",
     "@semantic-release/git": "^11.0.1",
     "@types/async": "^3.2.26",
-    "@types/node": "^26.6.6",
-    "@vitest/coverage-v8": "^5.1.1",
-    "@vitest/ui": "^5.1.1",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
-    "homebridge": "^2.5.0",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/ui": "^5.1.2",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "homebridge": "^2.5.1",
     "npm-check-updates": "^23.1.1",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "semantic-release": "^26.0.1",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitepress": "^1.6.4",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "vite": "^6.4.4"
