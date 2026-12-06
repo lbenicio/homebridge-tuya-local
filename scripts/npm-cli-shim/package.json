@@ -1,0 +1,8 @@
+{
+  "name": "npm",
+  "version": "12.2.3",
+  "private": true,
+  "bin": {
+    "npm": "bin/npm.js"
+  }
+}

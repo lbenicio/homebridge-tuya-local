@@ -2,6 +2,9 @@
   "name": "@lbenicio/homebridge-tuya-local",
   "version": "2.1.1",
   "description": "Homebridge plugin to control Tuya devices locally over LAN",
+  "workspaces": [
+    "scripts/npm-cli-shim"
+  ],
   "author": "Leonardo Benicio <hi@lbenicio.dev>",
   "license": "GPL-3.0-only",
   "main": "dist/index.js",
@@ -42,6 +45,7 @@
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "homebridge": "^2.5.1",
+    "npm": "^12.2.1",
     "npm-check-updates": "^23.1.1",
     "prettier": "^3.10.2",
     "semantic-release": "^26.0.1",
