@@ -38,16 +38,14 @@ Add the plugin to the `platforms` array in your Homebridge `config.json`.
 | `hideFromHome`   | No       | Do not publish to Apple Home or Matter; keep the device connected     |
 | `hideFromMatter` | No       | Keep the device in Homebridge, but do not publish it to Matter        |
 
-Homebridge Config UI X accessory-layout hiding is stored by the UI and is not exposed to
-platform plugins, so it cannot be mirrored automatically. Use `hideFromHome: true` to keep a
-device connected to the plugin but omit it from both Apple Home and the Matter bridge. Use
-`hideFromMatter: true` when the device should remain in Apple Home but not be exposed through
-Matter.
+Devices hidden in the Homebridge UI accessory layout are excluded from linked control groups.
+Use `hideFromHome: true` to keep a device connected to the plugin but omit it from both Apple
+Home and the Matter bridge. Use `hideFromMatter: true` when the device should remain in Apple
+Home but not be exposed through Matter.
 
-Switch devices with the same name are merged into one Matter accessory by default. Set
-`disableSameNameSwitchMerging: true` at the platform level to keep them separate, for example
-when you need to rename them independently. This option only affects devices configured as
-`Switch`; other device types are never merged by name.
+Matching on/off button names are combined into one relay control as described below. Matter
+accessories with the same device name remain separate; only duplicate button endpoints that are
+part of a matching on/off group are omitted from their original accessory.
 
 ::: tip
 The `type` value is case-insensitive. `"SimpleLight"`, `"simplelight"`, and `"SIMPLELIGHT"` all work.

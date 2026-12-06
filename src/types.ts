@@ -79,7 +79,6 @@ export interface TuyaPlatformConfig {
   name?: string
   devices: TuyaDeviceConfig[]
   linkedSwitchGroups?: LinkedSwitchGroup[]
-  disableSameNameSwitchMerging?: boolean
 }
 
 export interface LinkedSwitchMember {
@@ -145,4 +144,3 @@ export interface ValveType {
   SHOWER_HEAD: 2
   WATER_FAUCET: 3
 }
-

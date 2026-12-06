@@ -85,10 +85,10 @@ On Homebridge 2, enable the Matter protocol for this platform's child bridge in 
 
 Matter currently supports on/off lights and outlets, dimmable lights, tunable-white lights, multi-outlet strips, multi-switch devices, fans and fan lights, temperature/humidity sensors, contact sensors, and wireless switches. RGB color controls are currently exposed as on/off controls. Device types without a Matter mapping remain available through HomeKit.
 
-Same-named `Switch` devices are combined into one Matter accessory, with each switch position
-represented by a single shared control. This is useful for multi-way wiring. Set
-`disableSameNameSwitchMerging: true` in the platform configuration to keep matching switches
-separate. Set `hideFromHome: true` to keep a device connected to the plugin but omit it from
+Devices are not merged into Matter accessories just because their device names match. Matching
+on/off button names are combined into one control for multi-way wiring, while unrelated devices
+and buttons stay independent. Duplicate button endpoints used by a matching group are omitted
+from their original accessories. Set `hideFromHome: true` to keep a device connected to the plugin but omit it from
 Apple Home and Matter. Use `hideFromMatter: true` to keep it in Apple Home while omitting it
 from Matter.
 
@@ -211,4 +211,3 @@ If this plugin helps your Homebridge setup, consider sponsoring development. Mai
 ## License
 
 [GPLv3](LICENSE.txt)
-

@@ -142,10 +142,7 @@ class TuyaLocalPlatform {
     this._refreshAutomaticOnOffGroups()
     this.linkedSwitchManager = new LinkedSwitchManager(this.log)
     this._refreshLinkedSwitchGroups()
-    this.matterManager.setExpectedDevices(
-      (this.config?.devices || []).filter((device) => !this._isGroupedAccessory(device)),
-      Boolean(this.config?.disableSameNameSwitchMerging),
-    )
+    this.matterManager.setExpectedDevices((this.config?.devices || []).filter((device) => !this._isGroupedAccessory(device)))
     this.api.hap.EnergyCharacteristics = EnergyCharacteristicsFactory(this.api.hap.Characteristic)
 
     if (!this.config || !this.config.devices) {

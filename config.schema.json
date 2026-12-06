@@ -12,12 +12,6 @@
         "title": "Platform Name",
         "default": "TuyaLocalPlatform"
       },
-      "disableSameNameSwitchMerging": {
-        "type": "boolean",
-        "title": "Disable Same-Name Switch Merging",
-        "description": "Keep same-named Tuya Switch devices as separate Matter accessories. By default, same-named Switch devices are merged into one Matter accessory.",
-        "default": false
-      },
       "linkedSwitchGroups": {
         "type": "array",
         "title": "Linked Switch Groups",
