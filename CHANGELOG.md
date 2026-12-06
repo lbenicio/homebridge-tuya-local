@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Documented multi-switch name-to-DP mapping and the difference between automatic light grouping and `linkedSwitchGroups`.
 
+### Fixed
+
+- Prevent linked relay updates from echoing between devices when Tuya reports boolean power values in different formats. Skip commands for devices already in the requested state and pause a group temporarily after rapid repeated changes.
+
 ## [2.1.1] - 2026-11-28
 
 ### Added

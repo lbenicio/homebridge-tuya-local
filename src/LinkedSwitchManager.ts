@@ -3,6 +3,7 @@ import type { DPSState, LinkedSwitchGroup, LinkedSwitchMember, Logger, TuyaDevic
 type LinkedDevice = {
   context: { id: string; name?: string }
   connected: boolean
+  state: DPSState
   update: (dps: DPSState) => boolean | undefined
   on: (event: 'change', listener: (changes: DPSState, state: DPSState) => void) => void
   off?: (event: 'change', listener: (changes: DPSState, state: DPSState) => void) => void
@@ -11,6 +12,12 @@ type LinkedDevice = {
 
 type BoundMember = LinkedSwitchMember & { dp: string }
 type Listener = (changes: DPSState, state: DPSState) => void
+type PendingUpdate = { token: symbol; value: unknown }
+
+const RELAY_ECHO_TIMEOUT_MS = 2000
+const RELAY_CHANGE_WINDOW_MS = 2000
+const RELAY_CHANGE_LIMIT = 6
+const RELAY_PAUSE_MS = 30_000
 
 export function createSameNameLightGroups(devices: TuyaDeviceConfig[] | undefined): LinkedSwitchGroup[] {
   const devicesByName = new Map<string, TuyaDeviceConfig[]>()
@@ -44,7 +51,9 @@ export default class LinkedSwitchManager {
   private readonly log: Logger
   private readonly boundMembers = new Map<string, { device: LinkedDevice; listener: Listener }>()
   private readonly initializedMembers = new Set<string>()
-  private readonly pendingUpdates = new Set<string>()
+  private readonly pendingUpdates = new Map<string, PendingUpdate[]>()
+  private readonly recentChanges = new Map<string, number[]>()
+  private readonly pausedGroups = new Map<string, number>()
   private readonly initializationEvents = new WeakSet<object>()
 
   constructor(log: Logger) {
@@ -79,6 +88,9 @@ export default class LinkedSwitchManager {
     })
     this.boundMembers.clear()
     this.pendingUpdates.clear()
+    this.initializedMembers.clear()
+    this.recentChanges.clear()
+    this.pausedGroups.clear()
   }
 
   private _handleChange(groupKey: string, group: LinkedSwitchGroup, members: BoundMember[], source: BoundMember, changes: DPSState, state: DPSState, devices: Map<string, LinkedDevice>): void {
@@ -93,10 +105,23 @@ export default class LinkedSwitchManager {
     if (this.initializationEvents.has(changes)) return
 
     const value = state[source.dp] ?? changes[source.dp]
-    const pendingKey = this._pendingKey(groupKey, source, value)
-    if (this.pendingUpdates.delete(pendingKey)) return
+    if (value === undefined || value === null) return
+
+    // Tuya may acknowledge a boolean command using another representation (for
+    // example, `1` instead of `true`). Suppress only a matching acknowledgement;
+    // an opposite value can be a genuine wall-switch action and must propagate.
+    const sourceBindingKey = this._bindingKey(groupKey, source)
+    const pendingUpdates = this.pendingUpdates.get(sourceBindingKey)
+    const matchingUpdateIndex = pendingUpdates?.findIndex((pendingUpdate) => this._samePowerValue(pendingUpdate.value, value)) ?? -1
+    if (pendingUpdates && matchingUpdateIndex !== -1) {
+      pendingUpdates.splice(matchingUpdateIndex, 1)
+      if (pendingUpdates.length === 0) this.pendingUpdates.delete(sourceBindingKey)
+      return
+    }
 
     const groupName = group.name || 'linked switch group'
+    if (!this._allowRelay(groupKey, groupName)) return
+
     const sourceDevice = devices.get(source.deviceId)
     members
       .filter((member) => member.deviceId !== source.deviceId || member.dp !== source.dp)
@@ -108,16 +133,75 @@ export default class LinkedSwitchManager {
           return
         }
 
+        if (this._samePowerValue(targetDevice.state[target.dp], value)) return
+
+        const targetKey = this._bindingKey(groupKey, target)
+        const pendingToken = Symbol()
+        const targetPendingUpdates = this.pendingUpdates.get(targetKey) || []
+        targetPendingUpdates.push({ token: pendingToken, value })
+        this.pendingUpdates.set(targetKey, targetPendingUpdates)
         const result = targetDevice.update({ [target.dp]: value })
         this.log.info(
           `Linked switch group "${groupName}" propagated ${sourceDevice?.context.name || source.deviceId} DP ${source.dp}=${JSON.stringify(value)} to ${targetDevice.context.name || target.deviceId} DP ${target.dp}, result=${result}`,
         )
-        if (result === true) {
-          const targetPendingKey = this._pendingKey(groupKey, target, value)
-          this.pendingUpdates.add(targetPendingKey)
-          setTimeout(() => this.pendingUpdates.delete(targetPendingKey), 2000)
+        if (result !== true) {
+          this._removePendingUpdate(targetKey, pendingToken)
+          return
         }
+
+        const timeout = setTimeout(() => {
+          this._removePendingUpdate(targetKey, pendingToken)
+        }, RELAY_ECHO_TIMEOUT_MS)
+        timeout.unref?.()
       })
+  }
+
+  private _allowRelay(groupKey: string, groupName: string): boolean {
+    const now = Date.now()
+    const pausedUntil = this.pausedGroups.get(groupKey)
+    if (pausedUntil !== undefined) {
+      if (now < pausedUntil) return false
+      this.pausedGroups.delete(groupKey)
+    }
+
+    const recent = (this.recentChanges.get(groupKey) || []).filter((timestamp) => now - timestamp < RELAY_CHANGE_WINDOW_MS)
+    recent.push(now)
+    if (recent.length >= RELAY_CHANGE_LIMIT) {
+      this.recentChanges.delete(groupKey)
+      this.pausedGroups.set(groupKey, now + RELAY_PAUSE_MS)
+      this.log.warn(`Linked switch group "${groupName}" relay paused for ${RELAY_PAUSE_MS / 1000} seconds after rapid state changes`)
+      return false
+    }
+
+    this.recentChanges.set(groupKey, recent)
+    return true
+  }
+
+  private _samePowerValue(left: unknown, right: unknown): boolean {
+    if (left === undefined || left === null) return false
+    return Object.is(this._normalizePowerValue(left), this._normalizePowerValue(right))
+  }
+
+  private _removePendingUpdate(bindingKey: string, token: symbol): void {
+    const pendingUpdates = this.pendingUpdates.get(bindingKey)
+    if (!pendingUpdates) return
+
+    const index = pendingUpdates.findIndex((pendingUpdate) => pendingUpdate.token === token)
+    if (index === -1) return
+
+    pendingUpdates.splice(index, 1)
+    if (pendingUpdates.length === 0) this.pendingUpdates.delete(bindingKey)
+  }
+
+  private _normalizePowerValue(value: unknown): unknown {
+    if (typeof value === 'boolean') return value
+    if (value === 1 || value === 0) return value === 1
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase()
+      if (normalized === 'true' || normalized === '1' || normalized === 'on') return true
+      if (normalized === 'false' || normalized === '0' || normalized === 'off') return false
+    }
+    return value
   }
 
   private _groupKey(members: BoundMember[]): string {
@@ -135,7 +219,4 @@ export default class LinkedSwitchManager {
     return `${member.deviceId}:${member.dp}`
   }
 
-  private _pendingKey(groupKey: string, member: BoundMember, value: unknown): string {
-    return `${this._bindingKey(groupKey, member)}:${JSON.stringify(value)}`
-  }
 }
