@@ -98,14 +98,26 @@ export default class MatterAccessoryManager {
     }
   }
 
-  setExpectedDevices(devices: TuyaDeviceConfig[]): void {
+  setExpectedDevices(devices: TuyaDeviceConfig[], disableSameNameSwitchMerging = false): void {
     const configured = devices.filter((device) => !device.disabled && !device.hideFromHome && !device.hideFromMatter && MatterAccessoryManager.supportsType(device.type))
+    const switchCounts = new Map<string, number>()
+    if (!disableSameNameSwitchMerging) {
+      configured
+        .filter((device) => String(device.type).trim().toLowerCase() === 'switch')
+        .forEach((device) => {
+          const key = this.switchGroupKey(device.name)
+          if (key) switchCounts.set(key, (switchCounts.get(key) || 0) + 1)
+        })
+    }
+
     this.deviceRecordKeys.clear()
     const expectedIds = new Set<string>()
     configured.forEach((device) => {
       const deviceId = String(device.id).trim()
-      this.deviceRecordKeys.set(deviceId, deviceId)
-      expectedIds.add(deviceId)
+      const groupKey = String(device.type).trim().toLowerCase() === 'switch' ? this.switchGroupKey(device.name) : undefined
+      const recordKey = groupKey && (switchCounts.get(groupKey) || 0) > 1 ? groupKey : deviceId
+      this.deviceRecordKeys.set(deviceId, recordKey)
+      expectedIds.add(recordKey)
     })
     this.setExpectedDeviceIds(expectedIds)
   }
@@ -221,7 +233,7 @@ export default class MatterAccessoryManager {
     else if (type === 'twlight') endpoints = [this.createColorTemperatureLightEndpoint(matter, device)]
     else if (POWER_TYPES.has(type)) endpoints = [this.createOnOffEndpoint(matter, device, this.getPowerDp(context, type), OUTLET_TYPES.has(type) ? matter.deviceTypes.OnOffOutlet : matter.deviceTypes.OnOffLight)]
     else if (type === 'multioutlet' || type === 'custommultioutlet') endpoints = this.createMultiOutletEndpoints(matter, device, type)
-    else if (type === 'switch') endpoints = this.createSwitchEndpoints(matter, device)
+    else if (type === 'switch') endpoints = devices.length > 1 ? this.createSwitchGroupEndpoints(matter, devices) : this.createSwitchEndpoints(matter, device)
     else if (type === 'fan') endpoints = [this.createFanEndpoint(matter, device)]
     else if (type === 'fanlight') endpoints = this.createFanLightEndpoints(matter, device)
     else if (SENSOR_TYPES.has(type)) endpoints = this.createSensorEndpoints(matter, device)
@@ -390,13 +402,68 @@ export default class MatterAccessoryManager {
 
   private createSwitchEndpoints(matter: MatterApi, device: MatterDevice): MatterEndpoint[] {
     const count = clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32)
-    const positions = Array.from({ length: count }, (_value, index) => index + 1)
+    const groupedDPs = new Set(Array.isArray(device.context.groupedSwitchDPs) ? device.context.groupedSwitchDPs.map(String) : [])
+    const positions = Array.from({ length: count }, (_value, index) => index + 1).filter((position) => !groupedDPs.has(String(position)))
     return positions.map((position, index) => {
       const name = Array.isArray(device.context.switchNames) && device.context.switchNames[position - 1] ? String(device.context.switchNames[position - 1]) : `Switch ${position}`
       // Matter's OnOffSwitch type describes a controller (a wall switch that
       // sends commands to another node), not a relay with an on/off output.
       return this.createOnOffEndpoint(matter, device, String(position), matter.deviceTypes.OnOffOutlet, index === 0 ? undefined : `switch-${position}`, `${device.context.name || device.context.id} ${name}`)
     })
+  }
+
+  private createSwitchGroupEndpoints(matter: MatterApi, devices: MatterDevice[]): MatterEndpoint[] {
+    const switchCount = Math.max(...devices.map((device) => clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32)))
+    const groupName = devices[0].context.name || devices[0].context.id
+    const visiblePositions = Array.from({ length: switchCount }, (_value, index) => index + 1).filter((position) =>
+      devices.some((device) => {
+        const groupedDPs = new Set(Array.isArray(device.context.groupedSwitchDPs) ? device.context.groupedSwitchDPs.map(String) : [])
+        return clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32) >= position && !groupedDPs.has(String(position))
+      }),
+    )
+    return visiblePositions.map((position, index) => {
+      const targets = devices.filter((device) => {
+        const groupedDPs = new Set(Array.isArray(device.context.groupedSwitchDPs) ? device.context.groupedSwitchDPs.map(String) : [])
+        return clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32) >= position && !groupedDPs.has(String(position))
+      })
+      const dp = String(position)
+      const read = (): boolean => targets.some((device) => toBoolean(device.state[dp]))
+      const write = (value: boolean): void => {
+        const errors: unknown[] = []
+        targets.forEach((device) => {
+          try {
+            this.write(device, { [dp]: value })
+          } catch (error) {
+            errors.push(error)
+          }
+        })
+        if (errors.length === targets.length) throw errors[0]
+      }
+      const subtype = index === 0 ? undefined : `switch-${position}`
+      return {
+        id: subtype,
+        displayName: `${groupName} Switch ${position}`,
+        deviceType: matter.deviceTypes.OnOffOutlet,
+        dependencies: [dp],
+        clusters: () => ({ onOff: { onOff: read() } }),
+        handlers: {
+          onOff: {
+            on: () => write(true),
+            off: () => write(false),
+            toggle: () => write(!read()),
+          },
+        },
+        getState: (cluster, attribute) => (cluster === matter.clusterNames.OnOff && attribute === 'onOff' ? read() : undefined),
+      }
+    })
+  }
+
+  private switchGroupKey(name: unknown): string | undefined {
+    const normalized = String(name || '')
+      .trim()
+      .normalize('NFKC')
+      .toLowerCase()
+    return normalized ? `switch-group:${normalized}` : undefined
   }
 
   private scheduleRegister(matter: MatterApi, recordKey: string, record: MatterRecord): void {

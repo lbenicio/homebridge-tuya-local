@@ -38,14 +38,16 @@ Add the plugin to the `platforms` array in your Homebridge `config.json`.
 | `hideFromHome`   | No       | Do not publish to Apple Home or Matter; keep the device connected     |
 | `hideFromMatter` | No       | Keep the device in Homebridge, but do not publish it to Matter        |
 
-Accessories marked hidden in the Homebridge UI layout are omitted from Apple Home and Matter
-when the platform starts. Use `hideFromHome: true` to explicitly keep a device connected to the
-plugin but omit it from both Apple Home and Matter. Use `hideFromMatter: true` when the device
-should remain in Apple Home but not be exposed through Matter.
+Homebridge Config UI X accessory-layout hiding is stored by the UI and is not exposed to
+platform plugins, so it cannot be mirrored automatically. Use `hideFromHome: true` to keep a
+device connected to the plugin but omit it from both Apple Home and the Matter bridge. Use
+`hideFromMatter: true` when the device should remain in Apple Home but not be exposed through
+Matter.
 
-Each configured device is exposed as an independent accessory, even when multiple devices or
-switch buttons have the same name. The plugin does not relay on/off changes between devices.
-You can group accessories manually in Apple Home.
+Switch devices with the same name are merged into one Matter accessory by default. Set
+`disableSameNameSwitchMerging: true` at the platform level to keep them separate, for example
+when you need to rename them independently. This option only affects devices configured as
+`Switch`; other device types are never merged by name.
 
 ::: tip
 The `type` value is case-insensitive. `"SimpleLight"`, `"simplelight"`, and `"SIMPLELIGHT"` all work.
@@ -112,19 +114,35 @@ Add multiple entries to the `devices` array:
 }
 ```
 
-## Accessory Names and Independence
+## Same-Named On/Off Controls
 
-Each configured device remains independent in Apple Home and Matter. A multi-button Tuya switch
-remains one configured accessory with a separate named service for each button. Matching names do
-not merge devices or relay their state. Use Apple Home to group devices when desired.
+Active `simplelight` devices and individual buttons on `Switch` devices are grouped when their
+HomeKit names match. Matching ignores capitalization and surrounding whitespace. `SimpleLight`
+uses the configured device name. A `Switch` button uses its `switchNames` entry, or its saved
+Homebridge UI custom name when one is set; otherwise it uses `{device name} {button number}`.
 
-The configured `name` is used for an accessory. Saved Homebridge UI custom names are applied to
-`Outlet` and `SimpleLight` accessories and to individual `Switch` buttons when Homebridge restarts.
-For a multi-switch device, `switchNames` follows data-point order: the first name is used for
-switch 1 / DP 1, the second for switch 2 / DP 2, and so on.
+The plugin keeps every group member connected and relays on/off state between them. It exposes one
+control for the group and removes duplicate button services from their physical switch accessories.
+Other buttons on those accessories remain available. A `SimpleLight` is preferred as the visible
+control when a group contains one. Devices with dimming, color, or other controls are not grouped.
 
-Legacy `linkedSwitchGroups`, `disableSameNameSwitchMerging`, and `excludeFromRelayGroups` settings
-are ignored. Remove those entries from older configurations.
+Changing a saved Homebridge UI name refreshes relay membership automatically. Restart Homebridge
+to apply changes to which accessories and button services are exposed.
+
+`linkedSwitchGroups` also synchronizes configured data points, but does not by itself merge
+accessories. It can be used for linked devices that should remain visible separately in HomeKit.
+Disabled devices and devices hidden by this plugin, such as gateways, are excluded from relay groups.
+Devices marked hidden in Homebridge Config UI's saved accessory layout are also excluded automatically.
+The layout is per Homebridge UI account; if any saved layout hides a device, it is excluded from
+relay groups for the plugin. Layout changes are detected automatically and update relay groups without
+restarting Homebridge. This updates relay membership only; changes to configured devices or automatic
+accessory grouping still take effect when the platform starts. If the layout file cannot be read, set
+`excludeFromRelayGroups` to keep a device connected while excluding it from all relay groups.
+
+For a multi-switch device, `switchNames` follows the switch data-point order: the first name is
+used for switch 1 / DP 1, the second for switch 2 / DP 2, and so on. Matching `switchNames` across
+devices automatically groups those on/off controls. The plugin cannot infer the physical
+left-to-right button order if a device reports its DPs differently.
 
 ## Device-Specific Options
 

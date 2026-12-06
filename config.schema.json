@@ -12,6 +12,48 @@
         "title": "Platform Name",
         "default": "TuyaLocalPlatform"
       },
+      "disableSameNameSwitchMerging": {
+        "type": "boolean",
+        "title": "Disable Same-Name Switch Merging",
+        "description": "Keep same-named Tuya Switch devices as separate Matter accessories. By default, same-named Switch devices are merged into one Matter accessory.",
+        "default": false
+      },
+      "linkedSwitchGroups": {
+        "type": "array",
+        "title": "Linked Switch Groups",
+        "description": "Propagate physical state changes between selected local switch data points. Disabled devices and devices hidden in Homebridge UI are excluded automatically.",
+        "orderable": false,
+        "items": {
+          "type": "object",
+          "required": ["members"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Group Name"
+            },
+            "members": {
+              "type": "array",
+              "title": "Switch Members",
+              "minItems": 2,
+              "orderable": false,
+              "items": {
+                "type": "object",
+                "required": ["deviceId", "dp"],
+                "properties": {
+                  "deviceId": {
+                    "type": "string",
+                    "title": "Device ID"
+                  },
+                  "dp": {
+                    "type": "integer",
+                    "title": "Data Point"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "devices": {
         "type": "array",
         "orderable": false,
@@ -200,6 +242,15 @@
             "hideFromMatter": {
               "title": "Hide from Matter",
               "description": "Keep this device available in Homebridge, but do not publish it through the Homebridge Matter bridge.",
+              "type": "boolean",
+              "default": false,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices].type !== 'null';"
+              }
+            },
+            "excludeFromRelayGroups": {
+              "title": "Exclude From Relay Groups",
+              "description": "Keep this device connected, but do not relay its state through linkedSwitchGroups or automatic same-name on/off groups. Use this when Homebridge UI layout data is unavailable.",
               "type": "boolean",
               "default": false,
               "condition": {
