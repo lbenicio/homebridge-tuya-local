@@ -400,9 +400,20 @@ class TuyaLocalPlatform {
       isCached = false
     }
 
-    if (accessory && accessory.displayName !== deviceConfig.name) {
-      this.log.info('Configuration name %s differs from cached displayName %s. Updating cached displayName to %s ', deviceConfig.name, accessory.displayName, deviceConfig.name)
-      accessory.displayName = deviceConfig.name
+    if (accessory) {
+      const displayName = String(deviceConfig.name || '').trim()
+      const displayNameChanged = Boolean(displayName && accessory.displayName !== displayName)
+      const accessoryInformation = accessory.getService(Service.AccessoryInformation)
+      const nameCharacteristic = accessoryInformation?.getCharacteristic(Characteristic.Name)
+      const informationNameChanged = Boolean(displayName && nameCharacteristic && nameCharacteristic.value !== displayName)
+
+      if (displayNameChanged) {
+        this.log.info('Updating cached accessory name from %s to %s.', accessory.displayName, displayName)
+        if (typeof accessory.updateDisplayName === 'function') accessory.updateDisplayName(displayName)
+        else accessory.displayName = displayName
+      }
+      if (informationNameChanged) nameCharacteristic.setValue(displayName)
+      if (displayNameChanged || informationNameChanged) this.api.updatePlatformAccessories?.([accessory])
     }
 
     this.cachedAccessories.set(deviceConfig.UUID, new Accessory(this, accessory, device, !isCached))

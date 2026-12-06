@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep each configured device as an independent HomeKit and Matter accessory, regardless of matching names. Users can group devices in Apple Home.
 - Stop relaying on/off changes between configured devices and remove plugin-managed same-name Matter merging.
 - Apply saved Homebridge UI custom names to `Outlet` devices as well as `SimpleLight` devices and individual `Switch` buttons.
+- Persist accessory-name changes to Homebridge and its HomeKit accessory information service.
 - Exclude devices hidden in the Homebridge UI accessory layout from Apple Home and Matter exposure.
 
 ## [2.1.1] - 2026-11-28
