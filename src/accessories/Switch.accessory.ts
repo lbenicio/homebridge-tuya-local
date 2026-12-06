@@ -30,15 +30,9 @@ class SwitchAccessory extends BaseAccessory {
     if (this._justRegistered) return
 
     const switchCount = parseInt(this.device.context.switchCount) || 1
-    const groupedDPs = new Set(Array.isArray(this.device.context.groupedSwitchDPs) ? this.device.context.groupedSwitchDPs.map(String) : [])
     const _validServices: any[] = []
     for (let i = 0; i++ < switchCount;) {
       const subtype = 'switch ' + i
-      if (groupedDPs.has(String(i))) {
-        const groupedService = this._getServiceBySubtype(subtype)
-        if (groupedService) this.accessory.removeService(groupedService)
-        continue
-      }
 
       const configuredName = Array.isArray(this.device.context.switchNames) ? this.device.context.switchNames[i - 1] : undefined
       const serviceName = typeof configuredName === 'string' && configuredName.trim() ? configuredName.trim() : this.device.context.name + ' ' + i

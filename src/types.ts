@@ -62,7 +62,6 @@ export interface TuyaDeviceConfig {
   disabled?: boolean
   hideFromHome?: boolean
   hideFromMatter?: boolean
-  excludeFromRelayGroups?: boolean
   manufacturer?: string
   model?: string
   [key: string]: any
@@ -78,18 +77,6 @@ export interface TuyaPlatformConfig {
   platform: string
   name?: string
   devices: TuyaDeviceConfig[]
-  linkedSwitchGroups?: LinkedSwitchGroup[]
-  disableSameNameSwitchMerging?: boolean
-}
-
-export interface LinkedSwitchMember {
-  deviceId: string
-  dp: number | string
-}
-
-export interface LinkedSwitchGroup {
-  name?: string
-  members: LinkedSwitchMember[]
 }
 
 export type HomebridgeCallback = (err?: Error | null, value?: CharacteristicValue) => void
@@ -145,4 +132,3 @@ export interface ValveType {
   SHOWER_HEAD: 2
   WATER_FAUCET: 3
 }
-
