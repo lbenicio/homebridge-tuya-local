@@ -607,6 +607,7 @@ class TuyaLocalPlatform {
       const accessoryInformation = accessory.getService(Service.AccessoryInformation)
       const nameCharacteristic = accessoryInformation?.getCharacteristic(Characteristic.Name)
       const informationNameChanged = Boolean(displayName && nameCharacteristic && nameCharacteristic.value !== displayName)
+      let serviceNameChanged = false
 
       if (displayNameChanged) {
         this.log.info('Updating cached accessory name from %s to %s.', accessory.displayName, displayName)
@@ -614,7 +615,34 @@ class TuyaLocalPlatform {
         else accessory.displayName = displayName
       }
       if (informationNameChanged) nameCharacteristic.setValue(displayName)
-      if (displayNameChanged || informationNameChanged) this.api.updatePlatformAccessories?.([accessory])
+
+      const powerServiceUUIDs = new Set([Service.Switch, Service.Outlet, Service.Lightbulb, Service.Fan].map((service: any) => service?.UUID).filter(Boolean))
+      accessory.services.forEach((service: any) => {
+        if (!powerServiceUUIDs.has(service.UUID)) return
+
+        let serviceName = displayName
+        const switchMatch = typeof service.subtype === 'string' ? service.subtype.match(/^switch (\d+)$/) : null
+        if (switchMatch) {
+          const configuredSwitchName = Array.isArray(deviceConfig.switchNames) ? deviceConfig.switchNames[Number(switchMatch[1]) - 1] : undefined
+          serviceName = typeof configuredSwitchName === 'string' && configuredSwitchName.trim() ? configuredSwitchName.trim() : displayName ? `${displayName} ${switchMatch[1]}` : ''
+        } else if (service.subtype) {
+          return
+        }
+
+        if (!serviceName) return
+
+        const serviceNameCharacteristic = service.getCharacteristic(Characteristic.Name)
+        if (serviceNameCharacteristic.value !== serviceName) {
+          serviceNameCharacteristic.setValue(serviceName)
+          serviceNameChanged = true
+        }
+        if (service.displayName !== serviceName) {
+          service.displayName = serviceName
+          serviceNameChanged = true
+        }
+      })
+
+      if (displayNameChanged || informationNameChanged || serviceNameChanged) this.api.updatePlatformAccessories?.([accessory])
     }
 
     this.cachedAccessories.set(deviceConfig.UUID, new Accessory(this, accessory, device, !isCached))

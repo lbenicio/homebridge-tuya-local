@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep only matching on/off controls combined as one HomeKit/Matter control; keep all non-matching devices independent.
 - Keep same-named `Switch` devices on separate Matter accessories, without creating a multi-endpoint accessory.
 - Apply saved Homebridge UI custom names to `Outlet` devices as well as `SimpleLight` devices and individual `Switch` buttons.
-- Persist accessory-name changes to Homebridge and its HomeKit accessory information service.
+- Persist configured accessory and primary/button service names to Homebridge's cached HomeKit accessories immediately, before the first device-state update.
 - Documented multi-switch name-to-DP mapping and the difference between automatic light grouping and `linkedSwitchGroups`.
 
 ### Fixed
