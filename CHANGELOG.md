@@ -7,13 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Same-named `SimpleLight` devices are exposed as one HomeKit accessory, with on/off changes relayed across the group.
+- Disabled devices, plugin-hidden gateways, and Homebridge UI-hidden devices are excluded from relay groups. `excludeFromRelayGroups` provides a manual override when UI layout data is unavailable.
+- Homebridge UI layout changes refresh relay group membership automatically without a Homebridge restart.
+
+### Changed
+
+- Documented multi-switch name-to-DP mapping and the difference between automatic light grouping and `linkedSwitchGroups`.
+
 ## [2.1.1] - 2026-11-28
 
 ### Added
 
 - Added per-device Matter hiding and automatic Matter grouping for same-named `Switch` devices. Set `disableSameNameSwitchMerging` to `true` to keep them separate.
 - Added `hideFromHome` to keep a device connected while excluding it from Apple Home and Matter.
-
 
 ## [2.1.0] - 2026-11-24
 

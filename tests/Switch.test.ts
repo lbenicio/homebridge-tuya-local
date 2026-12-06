@@ -89,6 +89,39 @@ describe('SwitchAccessory', () => {
   })
 
   describe('multiple switches', () => {
+    it('maps configured names to switch numbers and their matching DPs', () => {
+      const { switchAcc, device, accessory, Service, Characteristic } = createSwitch({
+        switchCount: 2,
+        switchNames: ['Kitchen Light', 'Outside Kitchen Light'],
+      })
+
+      switchAcc._registerPlatformAccessory()
+      switchAcc._registerCharacteristics({ '1': true, '2': false })
+
+      const service1 = accessory.getServiceByUUIDAndSubType(Service.Switch, 'switch 1')
+      const service2 = accessory.getServiceByUUIDAndSubType(Service.Switch, 'switch 2')
+      expect(service1.displayName).toBe('Kitchen Light')
+      expect(service2.displayName).toBe('Outside Kitchen Light')
+      expect(service1.getCharacteristic(Characteristic.On).value).toBe(true)
+      expect(service2.getCharacteristic(Characteristic.On).value).toBe(false)
+    })
+
+    it('updates cached switch names by switch number when configuration changes', () => {
+      const { switchAcc, accessory, Service, Characteristic } = createSwitch({
+        switchCount: 2,
+        switchNames: ['Kitchen Light', 'Outside Kitchen Light'],
+      })
+      const service1 = accessory.addService(Service.Switch, 'Outside Kitchen Light', 'switch 1')
+      const service2 = accessory.addService(Service.Switch, 'Kitchen Light', 'switch 2')
+
+      switchAcc._registerCharacteristics({ '1': true, '2': false })
+
+      expect(service1.displayName).toBe('Kitchen Light')
+      expect(service1.getCharacteristic(Characteristic.Name).value).toBe('Kitchen Light')
+      expect(service2.displayName).toBe('Outside Kitchen Light')
+      expect(service2.getCharacteristic(Characteristic.Name).value).toBe('Outside Kitchen Light')
+    })
+
     it('creates multiple switches based on switchCount', () => {
       const { switchAcc, accessory, Service } = createSwitch({ switchCount: '3' })
 

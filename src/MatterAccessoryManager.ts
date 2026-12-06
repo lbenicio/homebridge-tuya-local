@@ -198,7 +198,7 @@ export default class MatterAccessoryManager {
     record.devices.forEach((device) => device.off?.('change', record.listener))
     this.cachedAccessories.delete(recordKey)
     const previousLifecycle = this.recordLifecycle.get(recordKey) || Promise.resolve()
-    const cleanup = previousLifecycle.catch(() => undefined).then(async () => {
+    const cleanup = previousLifecycle.catch((): undefined => undefined).then(async () => {
       if (!record.registered || !this.api.matter) return
       try {
         await this.api.matter.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [record.accessory])
@@ -458,7 +458,7 @@ export default class MatterAccessoryManager {
 
   private scheduleRegister(matter: MatterApi, recordKey: string, record: MatterRecord): void {
     const previousLifecycle = this.recordLifecycle.get(recordKey) || Promise.resolve()
-    const registration = previousLifecycle.catch(() => undefined).then(() => this.register(matter, recordKey, record))
+    const registration = previousLifecycle.catch((): undefined => undefined).then(() => this.register(matter, recordKey, record))
     this.recordLifecycle.set(recordKey, registration)
   }
 

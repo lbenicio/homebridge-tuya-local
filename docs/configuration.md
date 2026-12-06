@@ -114,6 +114,30 @@ Add multiple entries to the `devices` array:
 }
 ```
 
+## Same-Named Simple Lights
+
+Active devices with type `simplelight` and the same configured name are exposed as one HomeKit
+light. Name matching ignores capitalization and surrounding whitespace. The first matching device
+in the `devices` array is the HomeKit accessory; the plugin keeps the other devices connected and
+relays on/off changes between all group members.
+
+This automatic grouping applies only to `simplelight` devices, which have the same on/off control.
+Devices with dimming, color, or other controls remain separate so those controls stay available.
+
+`linkedSwitchGroups` also synchronizes configured data points, but does not by itself merge
+accessories. It can be used for linked devices that should remain visible separately in HomeKit.
+Disabled devices and devices hidden by this plugin, such as gateways, are excluded from relay groups.
+Devices marked hidden in Homebridge Config UI's saved accessory layout are also excluded automatically.
+The layout is per Homebridge UI account; if any saved layout hides a device, it is excluded from
+relay groups for the plugin. Layout changes are detected automatically and update relay groups without
+restarting Homebridge. This updates relay membership only; changes to configured devices or automatic
+accessory grouping still take effect when the platform starts. If the layout file cannot be read, set
+`excludeFromRelayGroups` to keep a device connected while excluding it from all relay groups.
+
+For a multi-switch device, `switchNames` follows the switch data-point order: the first name is
+used for switch 1 / DP 1, the second for switch 2 / DP 2, and so on. The plugin cannot infer the
+physical left-to-right button order if a device reports its DPs differently.
+
 ## Device-Specific Options
 
 Some device types accept additional context parameters. See the [Supported Device Types](./device-types) page for details.

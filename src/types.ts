@@ -62,6 +62,7 @@ export interface TuyaDeviceConfig {
   disabled?: boolean
   hideFromHome?: boolean
   hideFromMatter?: boolean
+  excludeFromRelayGroups?: boolean
   manufacturer?: string
   model?: string
   [key: string]: any
