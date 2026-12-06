@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Same-named `SimpleLight` devices are exposed as one HomeKit accessory, with on/off changes relayed across the group.
+- Same-named on/off controls from `SimpleLight` devices and individual `Switch` buttons, including saved Homebridge UI custom names, are exposed as one HomeKit control with state relayed across the group.
+- Duplicate `Switch` button services are removed from their physical accessory when represented by a grouped control; unrelated buttons on that switch remain available.
 - Disabled devices, plugin-hidden gateways, and Homebridge UI-hidden devices are excluded from relay groups. `excludeFromRelayGroups` provides a manual override when UI layout data is unavailable.
 - Homebridge UI layout changes refresh relay group membership automatically without a Homebridge restart.
 
@@ -20,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Prevent linked relay updates from echoing between devices when Tuya reports boolean power values in different formats. Skip commands for devices already in the requested state and pause a group temporarily after rapid repeated changes.
+- Treat empty cached-state events as initialization so the first real button action is relayed.
 
 ## [2.1.1] - 2026-11-28
 
@@ -62,4 +64,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release of the Homebridge Tuya Local plugin for controlling Tuya devices over the LAN.
 - Added Tuya LAN protocol support for versions 3.1, 3.3, and 3.4, with UDP device discovery.
 - Added HomeKit accessory support for the documented device types.
-

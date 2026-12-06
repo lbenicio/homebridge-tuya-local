@@ -3,8 +3,8 @@ import path from 'path'
 import TuyaAccessory from './protocol/TuyaAccessory'
 import TuyaDiscovery from './protocol/TuyaDiscovery'
 import MatterAccessoryManager from './MatterAccessoryManager'
-import LinkedSwitchManager, { createSameNameLightGroups } from './LinkedSwitchManager'
-import { getHomebridgeUiHiddenSerials, getHomebridgeUiLayoutPath, readHomebridgeUiHiddenSerials } from './HomebridgeUiLayout'
+import LinkedSwitchManager, { createSameNameOnOffGroups } from './LinkedSwitchManager'
+import { getHomebridgeUiHiddenSerials, getHomebridgeUiLayoutPath, readHomebridgeUiAccessoryRecords, readHomebridgeUiHiddenSerials } from './HomebridgeUiLayout'
 
 import {
   EnergyCharacteristicsFactory,
@@ -109,10 +109,13 @@ class TuyaLocalPlatform {
   linkedSwitchManager: LinkedSwitchManager
   linkedSwitchGroups: LinkedSwitchGroup[]
   groupedAccessoryNames: Map<string, string>
-  private automaticLightGroups: LinkedSwitchGroup[]
+  private automaticOnOffGroups: LinkedSwitchGroup[]
   private configuredLinkedSwitchGroups: LinkedSwitchGroup[]
   private relayExcludedDeviceIds: Set<string>
   private homebridgeUiHiddenSerials: Set<string>
+  private homebridgeUiLayoutRecords: ReturnType<typeof readHomebridgeUiAccessoryRecords>
+  private homebridgeUiLayoutSignature: string
+  private groupedSwitchDataPoints: Map<string, Set<string>>
   private homebridgeUiLayoutPath?: string
   private homebridgeUiStorageWatcher?: ReturnType<typeof fs.watch>
   private homebridgeUiAccessoriesWatcher?: ReturnType<typeof fs.watch>
@@ -129,14 +132,18 @@ class TuyaLocalPlatform {
     this.matterManager = new MatterAccessoryManager(this.api, this.log)
     this.homebridgeUiLayoutPath = getHomebridgeUiLayoutPath(this.api)
     this.homebridgeUiHiddenSerials = getHomebridgeUiHiddenSerials(this.api)
-    this.automaticLightGroups = createSameNameLightGroups(this.config?.devices || [])
+    this.homebridgeUiLayoutRecords = this.homebridgeUiLayoutPath ? readHomebridgeUiAccessoryRecords(this.homebridgeUiLayoutPath) : []
+    this.homebridgeUiLayoutSignature = JSON.stringify(this.homebridgeUiLayoutRecords)
+    this.automaticOnOffGroups = []
     this.configuredLinkedSwitchGroups = this.config?.linkedSwitchGroups || []
     this.relayExcludedDeviceIds = new Set((this.config?.devices || []).filter((device) => device.disabled || device.excludeFromRelayGroups || this._isHomeKitHidden(device)).map((device) => String(device.id || '').trim()))
-    this.groupedAccessoryNames = new Map(this.automaticLightGroups.flatMap((group) => group.members.slice(1).map((member) => [String(member.deviceId).trim(), group.name || ''] as [string, string])))
+    this.groupedAccessoryNames = new Map()
+    this.groupedSwitchDataPoints = new Map()
+    this._refreshAutomaticOnOffGroups()
     this.linkedSwitchManager = new LinkedSwitchManager(this.log)
     this._refreshLinkedSwitchGroups()
     this.matterManager.setExpectedDevices(
-      (this.config?.devices || []).filter((device) => !this.groupedAccessoryNames.has(String(device.id).trim())),
+      (this.config?.devices || []).filter((device) => !this._isGroupedAccessory(device)),
       Boolean(this.config?.disableSameNameSwitchMerging),
     )
     this.api.hap.EnergyCharacteristics = EnergyCharacteristicsFactory(this.api.hap.Characteristic)
@@ -150,7 +157,7 @@ class TuyaLocalPlatform {
     // accessory is dropped by configureAccessory instead of lingering in HomeKit as an
     // unresponsive tile.
     this._expectedUUIDs = this.config.devices
-      .filter((device: TuyaDeviceConfig) => !device.disabled && !this._isHomeKitHidden(device) && !this.groupedAccessoryNames.has(String(device.id).trim()))
+      .filter((device: TuyaDeviceConfig) => !device.disabled && !this._isHomeKitHidden(device) && !this._isGroupedAccessory(device))
       .map((device: TuyaDeviceConfig) => UUID.generate(UUID_NAMESPACE + (device.fake ? ':fake:' : ':') + device.id))
 
     this.api.on('didFinishLaunching', () => {
@@ -172,6 +179,84 @@ class TuyaLocalPlatform {
     )
   }
 
+  private _refreshAutomaticOnOffGroups(): void {
+    const excludedDeviceIds = new Set([...this.relayExcludedDeviceIds, ...this._hiddenDeviceIdsFromUiLayout()])
+    const devices = (this.config?.devices || []).filter((device) => !excludedDeviceIds.has(String(device.id || '').trim()))
+    this.automaticOnOffGroups = createSameNameOnOffGroups(devices, this.homebridgeUiLayoutRecords)
+    this.groupedAccessoryNames.clear()
+    this.groupedSwitchDataPoints.clear()
+
+    const deviceTypes = new Map(
+      devices.map((device) => [
+        String(device.id).trim(),
+        String(device.type || '')
+          .trim()
+          .toLowerCase(),
+      ]),
+    )
+    this.automaticOnOffGroups.forEach((group) => {
+      const primary = group.members.find((member) => deviceTypes.get(member.deviceId) === 'simplelight') || group.members[0]
+      group.members.forEach((member) => {
+        if (member.deviceId === primary.deviceId && String(member.dp) === String(primary.dp)) return
+
+        const type = deviceTypes.get(member.deviceId)
+        if (type === 'simplelight') {
+          this.groupedAccessoryNames.set(member.deviceId, group.name || '')
+        } else if (type === 'switch') {
+          const dataPoints = this.groupedSwitchDataPoints.get(member.deviceId) || new Set<string>()
+          dataPoints.add(String(member.dp))
+          this.groupedSwitchDataPoints.set(member.deviceId, dataPoints)
+        }
+      })
+    })
+  }
+
+  private _isGroupedAccessory(device: TuyaDeviceConfig): boolean {
+    const deviceId = String(device.id || '').trim()
+    if (this.groupedAccessoryNames.has(deviceId)) return true
+
+    if (
+      String(device.type || '')
+        .trim()
+        .toLowerCase() !== 'switch'
+    )
+      return false
+    const switchCount = Math.min(32, Math.max(1, Math.trunc(Number(device.switchCount)) || 1))
+    const groupedDataPoints = this.groupedSwitchDataPoints.get(deviceId)
+    return Boolean(groupedDataPoints && Array.from({ length: switchCount }, (_value, index) => groupedDataPoints.has(String(index + 1))).every(Boolean))
+  }
+
+  private _withHomebridgeUiNames(device: TuyaDeviceConfig): TuyaDeviceConfig {
+    const deviceId = String(device.id || '').trim()
+    const serials = new Set([deviceId, deviceId.slice(8)])
+    const getCustomName = (serviceName: string): string | undefined => this.homebridgeUiLayoutRecords.find((record) => serials.has(record.serial) && record.name === serviceName && record.customName?.trim())?.customName?.trim()
+
+    if (
+      String(device.type || '')
+        .trim()
+        .toLowerCase() === 'simplelight'
+    ) {
+      const customName = getCustomName(String(device.name || '').trim())
+      return customName ? { ...device, name: customName } : device
+    }
+
+    if (
+      String(device.type || '')
+        .trim()
+        .toLowerCase() !== 'switch'
+    )
+      return device
+
+    const switchCount = Math.min(32, Math.max(1, Math.trunc(Number(device.switchCount)) || 1))
+    const configuredNames = Array.isArray(device.switchNames) ? device.switchNames : []
+    const switchNames = Array.from({ length: switchCount }, (_value, index) => {
+      const configuredName = typeof configuredNames[index] === 'string' ? configuredNames[index].trim() : ''
+      const serviceName = configuredName || `${String(device.name || '').trim()} ${index + 1}`
+      return getCustomName(serviceName) || configuredNames[index]
+    })
+    return { ...device, switchNames }
+  }
+
   private _refreshLinkedSwitchGroups(): void {
     const excludedDeviceIds = new Set([...this.relayExcludedDeviceIds, ...this._hiddenDeviceIdsFromUiLayout()])
     const explicitGroups = this.configuredLinkedSwitchGroups
@@ -180,7 +265,7 @@ class TuyaLocalPlatform {
         members: Array.isArray(group.members) ? group.members.filter((member) => !excludedDeviceIds.has(String(member.deviceId || '').trim())) : [],
       }))
       .filter((group) => group.members.length > 1)
-    const automaticGroups = this.automaticLightGroups
+    const automaticGroups = this.automaticOnOffGroups
       .map((group) => ({
         ...group,
         members: group.members.filter((member) => !excludedDeviceIds.has(String(member.deviceId || '').trim())),
@@ -246,11 +331,17 @@ class TuyaLocalPlatform {
 
       const hiddenSerials = readHomebridgeUiHiddenSerials(this.homebridgeUiLayoutPath)
       if (!hiddenSerials) return
-      if (hiddenSerials.size === this.homebridgeUiHiddenSerials.size && [...hiddenSerials].every((serial) => this.homebridgeUiHiddenSerials.has(serial))) return
+      const layoutRecords = readHomebridgeUiAccessoryRecords(this.homebridgeUiLayoutPath)
+      const layoutSignature = JSON.stringify(layoutRecords)
+      const hiddenUnchanged = hiddenSerials.size === this.homebridgeUiHiddenSerials.size && [...hiddenSerials].every((serial) => this.homebridgeUiHiddenSerials.has(serial))
+      if (hiddenUnchanged && layoutSignature === this.homebridgeUiLayoutSignature) return
 
       this.homebridgeUiHiddenSerials = hiddenSerials
+      this.homebridgeUiLayoutRecords = layoutRecords
+      this.homebridgeUiLayoutSignature = layoutSignature
+      this._refreshAutomaticOnOffGroups()
       this._refreshLinkedSwitchGroups()
-      this.log.info('Updated linked switch relay groups from the Homebridge accessory layout.')
+      this.log.info('Updated linked switch relay groups from the Homebridge accessory layout. Restart Homebridge to apply accessory consolidation changes.')
     }, 200)
     this.homebridgeUiRefreshTimer.unref?.()
   }
@@ -409,8 +500,10 @@ class TuyaLocalPlatform {
       if (parentId && !parent) {
         this.log.warn('Parent gateway %s for %s is not configured or has not started yet.', parentId, deviceId)
       }
+      const deviceConfig = this._withHomebridgeUiNames(config)
       const device = new TuyaAccessory({
-        ...config,
+        ...deviceConfig,
+        groupedSwitchDPs: [...(this.groupedSwitchDataPoints.get(String(deviceId).trim()) || [])],
         key: config.key || parent?.context.key,
         ip: config.ip || parent?.context.ip,
         version: config.version || parent?.context.version,
@@ -421,8 +514,10 @@ class TuyaLocalPlatform {
       })
       this.deviceInstances.set(deviceId, device)
       const groupedName = this.groupedAccessoryNames.get(deviceId)
-      if (groupedName) {
-        this.log.info('Keeping %s connected as a member of grouped HomeKit light %s.', config.name, groupedName)
+      const fullyGrouped = this._isGroupedAccessory(config)
+      if (groupedName || fullyGrouped) {
+        if (groupedName) this.log.info('Keeping %s connected as a member of grouped HomeKit light %s.', config.name, groupedName)
+        else this.log.info('Keeping %s connected because its switch services are represented by grouped HomeKit controls.', config.name)
         device._connect()
         return
       }
@@ -532,4 +627,3 @@ class TuyaLocalPlatform {
     if (uuid) this.removeAccessory(this.cachedAccessories.get(uuid))
   }
 }
-

@@ -24,19 +24,19 @@ Add the plugin to the `platforms` array in your Homebridge `config.json`.
 
 ## Device Parameters
 
-| Parameter      | Required | Description                                                           |
-| -------------- | -------- | --------------------------------------------------------------------- |
-| `name`         | Yes      | Friendly name shown in HomeKit                                        |
-| `type`         | Yes      | Device type identifier (see [Supported Device Types](./device-types)) |
-| `id`           | Yes      | Tuya Device ID                                                        |
-| `key`          | Yes      | Local Key for LAN communication                                       |
-| `ip`           | No       | Static IP address (skips auto-discovery when `version` is also set)   |
-| `manufacturer` | No       | Manufacturer name shown in HomeKit                                    |
-| `model`        | No       | Model name shown in HomeKit                                           |
-| `version`      | No       | Tuya protocol version (`3.1`, `3.3`, `3.4`, or `3.5`)                 |
-| `disabled`     | No       | Skip this device and remove it from HomeKit, keeping its config       |
-| `hideFromHome` | No       | Do not publish to Apple Home or Matter; keep the device connected    |
-| `hideFromMatter` | No      | Keep the device in Homebridge, but do not publish it to Matter         |
+| Parameter        | Required | Description                                                           |
+| ---------------- | -------- | --------------------------------------------------------------------- |
+| `name`           | Yes      | Friendly name shown in HomeKit                                        |
+| `type`           | Yes      | Device type identifier (see [Supported Device Types](./device-types)) |
+| `id`             | Yes      | Tuya Device ID                                                        |
+| `key`            | Yes      | Local Key for LAN communication                                       |
+| `ip`             | No       | Static IP address (skips auto-discovery when `version` is also set)   |
+| `manufacturer`   | No       | Manufacturer name shown in HomeKit                                    |
+| `model`          | No       | Model name shown in HomeKit                                           |
+| `version`        | No       | Tuya protocol version (`3.1`, `3.3`, `3.4`, or `3.5`)                 |
+| `disabled`       | No       | Skip this device and remove it from HomeKit, keeping its config       |
+| `hideFromHome`   | No       | Do not publish to Apple Home or Matter; keep the device connected     |
+| `hideFromMatter` | No       | Keep the device in Homebridge, but do not publish it to Matter        |
 
 Homebridge Config UI X accessory-layout hiding is stored by the UI and is not exposed to
 platform plugins, so it cannot be mirrored automatically. Use `hideFromHome: true` to keep a
@@ -114,15 +114,20 @@ Add multiple entries to the `devices` array:
 }
 ```
 
-## Same-Named Simple Lights
+## Same-Named On/Off Controls
 
-Active devices with type `simplelight` and the same configured name are exposed as one HomeKit
-light. Name matching ignores capitalization and surrounding whitespace. The first matching device
-in the `devices` array is the HomeKit accessory; the plugin keeps the other devices connected and
-relays on/off changes between all group members.
+Active `simplelight` devices and individual buttons on `Switch` devices are grouped when their
+HomeKit names match. Matching ignores capitalization and surrounding whitespace. `SimpleLight`
+uses the configured device name. A `Switch` button uses its `switchNames` entry, or its saved
+Homebridge UI custom name when one is set; otherwise it uses `{device name} {button number}`.
 
-This automatic grouping applies only to `simplelight` devices, which have the same on/off control.
-Devices with dimming, color, or other controls remain separate so those controls stay available.
+The plugin keeps every group member connected and relays on/off state between them. It exposes one
+control for the group and removes duplicate button services from their physical switch accessories.
+Other buttons on those accessories remain available. A `SimpleLight` is preferred as the visible
+control when a group contains one. Devices with dimming, color, or other controls are not grouped.
+
+Changing a saved Homebridge UI name refreshes relay membership automatically. Restart Homebridge
+to apply changes to which accessories and button services are exposed.
 
 `linkedSwitchGroups` also synchronizes configured data points, but does not by itself merge
 accessories. It can be used for linked devices that should remain visible separately in HomeKit.
@@ -135,10 +140,10 @@ accessory grouping still take effect when the platform starts. If the layout fil
 `excludeFromRelayGroups` to keep a device connected while excluding it from all relay groups.
 
 For a multi-switch device, `switchNames` follows the switch data-point order: the first name is
-used for switch 1 / DP 1, the second for switch 2 / DP 2, and so on. The plugin cannot infer the
-physical left-to-right button order if a device reports its DPs differently.
+used for switch 1 / DP 1, the second for switch 2 / DP 2, and so on. Matching `switchNames` across
+devices automatically groups those on/off controls. The plugin cannot infer the physical
+left-to-right button order if a device reports its DPs differently.
 
 ## Device-Specific Options
 
 Some device types accept additional context parameters. See the [Supported Device Types](./device-types) page for details.
-

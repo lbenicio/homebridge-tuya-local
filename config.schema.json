@@ -169,7 +169,7 @@
             },
             "name": {
               "type": "string",
-              "description": "HomeKit device name. SimpleLight devices with the same name are exposed as one accessory.",
+              "description": "HomeKit device name. SimpleLight devices group by this name; multi-switch buttons group by their configured or Homebridge UI names.",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices].type !== 'null';"
               }
@@ -250,7 +250,7 @@
             },
             "excludeFromRelayGroups": {
               "title": "Exclude From Relay Groups",
-              "description": "Keep this device connected, but do not relay its state through linkedSwitchGroups or automatic same-name SimpleLight groups. Use this when Homebridge UI layout data is unavailable.",
+              "description": "Keep this device connected, but do not relay its state through linkedSwitchGroups or automatic same-name on/off groups. Use this when Homebridge UI layout data is unavailable.",
               "type": "boolean",
               "default": false,
               "condition": {
@@ -966,7 +966,7 @@
             "switchNames": {
               "type": "array",
               "title": "Switch Names",
-              "description": "Optional HomeKit names in switch 1, switch 2 order.",
+              "description": "Optional HomeKit names in switch 1, switch 2 order. Matching names group these on/off controls across devices.",
               "items": { "type": "string" },
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['Switch'].includes(model.devices[arrayIndices].type);"
@@ -1230,4 +1230,3 @@
     }
   }
 }
-

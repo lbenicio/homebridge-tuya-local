@@ -141,9 +141,7 @@ export default class MatterAccessoryManager {
     const existing = this.accessories.get(recordKey)
     if (existing?.devices.some((member) => String(member.context.id) === deviceId)) return
 
-    const groupDevices = recordKey === deviceId
-      ? [device]
-      : Array.from(this.knownDevices.values()).filter((member) => this.deviceRecordKeys.get(String(member.context.id)) === recordKey)
+    const groupDevices = recordKey === deviceId ? [device] : Array.from(this.knownDevices.values()).filter((member) => this.deviceRecordKeys.get(String(member.context.id)) === recordKey)
     if (existing) this.clearRecord(recordKey, existing)
     this.createRecord(matter, recordKey, groupDevices)
   }
@@ -198,23 +196,23 @@ export default class MatterAccessoryManager {
     record.devices.forEach((device) => device.off?.('change', record.listener))
     this.cachedAccessories.delete(recordKey)
     const previousLifecycle = this.recordLifecycle.get(recordKey) || Promise.resolve()
-    const cleanup = previousLifecycle.catch((): undefined => undefined).then(async () => {
-      if (!record.registered || !this.api.matter) return
-      try {
-        await this.api.matter.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [record.accessory])
-      } catch (error) {
-        this.log.debug('Matter accessory %s could not be unregistered: %s', record.accessory.displayName, error)
-      }
-    })
+    const cleanup = previousLifecycle
+      .catch((): undefined => undefined)
+      .then(async () => {
+        if (!record.registered || !this.api.matter) return
+        try {
+          await this.api.matter.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [record.accessory])
+        } catch (error) {
+          this.log.debug('Matter accessory %s could not be unregistered: %s', record.accessory.displayName, error)
+        }
+      })
     this.recordLifecycle.set(recordKey, cleanup)
   }
 
   private createDefinition(matter: MatterApi, device: MatterDevice, recordKey: string, devices: MatterDevice[]): Omit<MatterRecord, 'device' | 'devices' | 'listener' | 'registered' | 'removed' | 'retryTimer'> | undefined {
     const context = device.context
     const type = String(context.type || '').toLowerCase()
-    const accessoryUUID = recordKey === String(context.id)
-      ? context.UUID
-      : this.api.hap?.uuid?.generate(`homebridge-tuya-local:matter:${recordKey}`) || context.UUID
+    const accessoryUUID = recordKey === String(context.id) ? context.UUID : this.api.hap?.uuid?.generate(`homebridge-tuya-local:matter:${recordKey}`) || context.UUID
     const identity = {
       UUID: accessoryUUID,
       displayName: context.name || context.id,
@@ -404,21 +402,30 @@ export default class MatterAccessoryManager {
 
   private createSwitchEndpoints(matter: MatterApi, device: MatterDevice): MatterEndpoint[] {
     const count = clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32)
-    return Array.from({ length: count }, (_value, index) => {
-      const position = index + 1
-      const name = Array.isArray(device.context.switchNames) && device.context.switchNames[index] ? String(device.context.switchNames[index]) : `Switch ${position}`
+    const groupedDPs = new Set(Array.isArray(device.context.groupedSwitchDPs) ? device.context.groupedSwitchDPs.map(String) : [])
+    const positions = Array.from({ length: count }, (_value, index) => index + 1).filter((position) => !groupedDPs.has(String(position)))
+    return positions.map((position, index) => {
+      const name = Array.isArray(device.context.switchNames) && device.context.switchNames[position - 1] ? String(device.context.switchNames[position - 1]) : `Switch ${position}`
       // Matter's OnOffSwitch type describes a controller (a wall switch that
       // sends commands to another node), not a relay with an on/off output.
-      return this.createOnOffEndpoint(matter, device, String(position), matter.deviceTypes.OnOffOutlet, position === 1 ? undefined : `switch-${position}`, `${device.context.name || device.context.id} ${name}`)
+      return this.createOnOffEndpoint(matter, device, String(position), matter.deviceTypes.OnOffOutlet, index === 0 ? undefined : `switch-${position}`, `${device.context.name || device.context.id} ${name}`)
     })
   }
 
   private createSwitchGroupEndpoints(matter: MatterApi, devices: MatterDevice[]): MatterEndpoint[] {
     const switchCount = Math.max(...devices.map((device) => clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32)))
     const groupName = devices[0].context.name || devices[0].context.id
-    return Array.from({ length: switchCount }, (_value, index) => {
-      const position = index + 1
-      const targets = devices.filter((device) => clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32) >= position)
+    const visiblePositions = Array.from({ length: switchCount }, (_value, index) => index + 1).filter((position) =>
+      devices.some((device) => {
+        const groupedDPs = new Set(Array.isArray(device.context.groupedSwitchDPs) ? device.context.groupedSwitchDPs.map(String) : [])
+        return clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32) >= position && !groupedDPs.has(String(position))
+      }),
+    )
+    return visiblePositions.map((position, index) => {
+      const targets = devices.filter((device) => {
+        const groupedDPs = new Set(Array.isArray(device.context.groupedSwitchDPs) ? device.context.groupedSwitchDPs.map(String) : [])
+        return clamp(Math.trunc(numericValue(device.context.switchCount, 1)) || 1, 1, 32) >= position && !groupedDPs.has(String(position))
+      })
       const dp = String(position)
       const read = (): boolean => targets.some((device) => toBoolean(device.state[dp]))
       const write = (value: boolean): void => {
@@ -432,7 +439,7 @@ export default class MatterAccessoryManager {
         })
         if (errors.length === targets.length) throw errors[0]
       }
-      const subtype = position === 1 ? undefined : `switch-${position}`
+      const subtype = index === 0 ? undefined : `switch-${position}`
       return {
         id: subtype,
         displayName: `${groupName} Switch ${position}`,
@@ -452,7 +459,10 @@ export default class MatterAccessoryManager {
   }
 
   private switchGroupKey(name: unknown): string | undefined {
-    const normalized = String(name || '').trim().normalize('NFKC').toLowerCase()
+    const normalized = String(name || '')
+      .trim()
+      .normalize('NFKC')
+      .toLowerCase()
     return normalized ? `switch-group:${normalized}` : undefined
   }
 
@@ -709,4 +719,3 @@ export default class MatterAccessoryManager {
     }
   }
 }
-

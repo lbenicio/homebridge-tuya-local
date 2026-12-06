@@ -1,4 +1,5 @@
 import type { DPSState, LinkedSwitchGroup, LinkedSwitchMember, Logger, TuyaDeviceConfig } from './types'
+import type { HomebridgeUiAccessoryRecord } from './HomebridgeUiLayout'
 
 type LinkedDevice = {
   context: { id: string; name?: string }
@@ -19,32 +20,46 @@ const RELAY_CHANGE_WINDOW_MS = 2000
 const RELAY_CHANGE_LIMIT = 6
 const RELAY_PAUSE_MS = 30_000
 
-export function createSameNameLightGroups(devices: TuyaDeviceConfig[] | undefined): LinkedSwitchGroup[] {
-  const devicesByName = new Map<string, TuyaDeviceConfig[]>()
+export function createSameNameOnOffGroups(devices: TuyaDeviceConfig[] | undefined, layoutRecords: HomebridgeUiAccessoryRecord[] = []): LinkedSwitchGroup[] {
+  const membersByName = new Map<string, { name: string; members: LinkedSwitchMember[] }>()
+
+  const addMember = (device: TuyaDeviceConfig, deviceId: string, serviceName: string, dp: string): void => {
+    const serials = new Set([deviceId, deviceId.slice(8)])
+    const matchingRecords = layoutRecords.filter((record) => serials.has(record.serial) && record.name === serviceName)
+    if (matchingRecords.some((record) => record.hidden)) return
+
+    const customName = matchingRecords.find((record) => typeof record.customName === 'string' && record.customName.trim())?.customName?.trim()
+    const name = customName || serviceName.trim()
+    if (!name) return
+
+    const key = name.toLowerCase()
+    const group = membersByName.get(key) || { name, members: [] }
+    if (!group.members.some((member) => member.deviceId === deviceId && String(member.dp) === dp)) group.members.push({ deviceId, dp })
+    membersByName.set(key, group)
+  }
 
   for (const device of devices || []) {
-    const name = typeof device.name === 'string' ? device.name.trim() : ''
+    const deviceId = String(device.id || '').trim()
+    const deviceName = typeof device.name === 'string' ? device.name.trim() : ''
     const type = String(device.type || '')
       .trim()
       .toLowerCase()
-    const deviceId = String(device.id || '').trim()
-    if (!name || !deviceId || device.disabled || device.hideFromHome || device.excludeFromRelayGroups || device.fake || type !== 'simplelight') continue
+    if (!deviceName || !deviceId || device.disabled || device.hideFromHome || device.excludeFromRelayGroups || device.fake) continue
 
-    const key = name.toLowerCase()
-    const members = devicesByName.get(key) || []
-    if (!members.some((member) => String(member.id).trim() === deviceId)) members.push(device)
-    devicesByName.set(key, members)
+    if (type === 'simplelight') {
+      const dp = Number(device.dpPower) > 0 ? String(device.dpPower) : '1'
+      addMember(device, deviceId, deviceName, dp)
+    } else if (type === 'switch') {
+      const switchCount = Math.min(32, Math.max(1, Math.trunc(Number(device.switchCount)) || 1))
+      for (let index = 0; index < switchCount; index++) {
+        const configuredName = Array.isArray(device.switchNames) ? device.switchNames[index] : undefined
+        const serviceName = typeof configuredName === 'string' && configuredName.trim() ? configuredName.trim() : `${deviceName} ${index + 1}`
+        addMember(device, deviceId, serviceName, String(index + 1))
+      }
+    }
   }
 
-  return [...devicesByName.values()]
-    .filter((members) => members.length > 1)
-    .map((members) => ({
-      name: String(members[0].name).trim(),
-      members: members.map((member) => ({
-        deviceId: String(member.id).trim(),
-        dp: Number(member.dpPower) > 0 ? String(member.dpPower) : '1',
-      })),
-    }))
+  return [...membersByName.values()].filter((group) => group.members.length > 1).map(({ name, members }) => ({ name, members }))
 }
 
 export default class LinkedSwitchManager {
@@ -94,9 +109,16 @@ export default class LinkedSwitchManager {
   }
 
   private _handleChange(groupKey: string, group: LinkedSwitchGroup, members: BoundMember[], source: BoundMember, changes: DPSState, state: DPSState, devices: Map<string, LinkedDevice>): void {
-    if (!Object.prototype.hasOwnProperty.call(changes, source.dp)) return
-
     const sourceKey = this._sourceKey(source)
+    if (!Object.prototype.hasOwnProperty.call(changes, source.dp)) {
+      // TuyaAccessory emits an empty change set when cached/initial state is
+      // available. Use that snapshot to initialize the member so its first real
+      // button action is not mistaken for startup state.
+      const snapshotValue = state[source.dp]
+      if (!this.initializedMembers.has(sourceKey) && snapshotValue !== undefined && snapshotValue !== null) this.initializedMembers.add(sourceKey)
+      return
+    }
+
     if (!this.initializedMembers.has(sourceKey)) {
       this.initializedMembers.add(sourceKey)
       this.initializationEvents.add(changes)
@@ -218,5 +240,4 @@ export default class LinkedSwitchManager {
   private _sourceKey(member: BoundMember): string {
     return `${member.deviceId}:${member.dp}`
   }
-
 }
