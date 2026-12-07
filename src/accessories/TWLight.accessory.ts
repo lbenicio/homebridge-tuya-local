@@ -31,7 +31,7 @@ class TWLightAccessory extends BaseAccessory {
     this.dpBrightness = this._getCustomDP(this.device.context.dpBrightness) || '2'
     this.dpColorTemperature = this._getCustomDP(this.device.context.dpColorTemperature) || '3'
 
-    const characteristicOn = service.getCharacteristic(Characteristic.On).updateValue(dps[this.dpPower]).on('get', this.getState.bind(this, this.dpPower)).on('set', this.setState.bind(this, this.dpPower))
+    const characteristicOn = service.getCharacteristic(Characteristic.On).updateValue(this._getHomeKitBoolean(dps[this.dpPower])).on('get', this.getBooleanState.bind(this, this.dpPower)).on('set', this.setState.bind(this, this.dpPower))
 
     const characteristicBrightness = service
       .getCharacteristic(Characteristic.Brightness)
@@ -58,7 +58,7 @@ class TWLightAccessory extends BaseAccessory {
     }
 
     this.device.on('change', (changes: DPSState, state: DPSState) => {
-      if (changes.hasOwnProperty(this.dpPower) && characteristicOn.value !== changes[this.dpPower]) characteristicOn.updateValue(changes[this.dpPower])
+      if (Object.prototype.hasOwnProperty.call(changes, this.dpPower)) this._updateBooleanCharacteristic(characteristicOn, changes[this.dpPower])
 
       if (changes.hasOwnProperty(this.dpBrightness) && this.convertBrightnessFromHomeKitToTuya(characteristicBrightness.value as number) !== changes[this.dpBrightness])
         characteristicBrightness.updateValue(this.convertBrightnessFromTuyaToHomeKit(changes[this.dpBrightness]))

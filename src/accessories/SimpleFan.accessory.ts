@@ -34,7 +34,11 @@ class SimpleFanAccessory extends BaseAccessory {
     this.fanCurrentSpeed = 0
     this.useStrings = this._coerceBoolean(this.device.context.useStrings, true)
 
-    const characteristicFanOn = serviceFan.getCharacteristic(Characteristic.On).updateValue(this._getFanOn(dps[this.dpFanOn])).on('get', this.getFanOn.bind(this)).on('set', this.setFanOn.bind(this))
+    const characteristicFanOn = serviceFan
+      .getCharacteristic(Characteristic.On)
+      .updateValue(this._getHomeKitBoolean(this._getFanOn(dps[this.dpFanOn])))
+      .on('get', this.getFanOn.bind(this))
+      .on('set', this.setFanOn.bind(this))
 
     const characteristicRotationSpeed = serviceFan
       .getCharacteristic(Characteristic.RotationSpeed)
@@ -48,7 +52,7 @@ class SimpleFanAccessory extends BaseAccessory {
       .on('set', this.setSpeed.bind(this))
 
     this.device.on('change', (changes: DPSState, state: DPSState) => {
-      if (changes.hasOwnProperty(this.dpFanOn) && characteristicFanOn.value !== changes[this.dpFanOn]) characteristicFanOn.updateValue(changes[this.dpFanOn])
+      if (Object.prototype.hasOwnProperty.call(changes, this.dpFanOn)) this._updateBooleanCharacteristic(characteristicFanOn, changes[this.dpFanOn])
 
       if (changes.hasOwnProperty(this.dpRotationSpeed) && this.convertRotationSpeedFromHomeKitToTuya(characteristicRotationSpeed.value as number) !== changes[this.dpRotationSpeed])
         characteristicRotationSpeed.updateValue(this.convertRotationSpeedFromTuyaToHomeKit(changes[this.dpRotationSpeed]))
@@ -60,12 +64,12 @@ class SimpleFanAccessory extends BaseAccessory {
   getFanOn(callback: HomebridgeCallback): void {
     this.getState(this.dpFanOn, (err: Error | null, dp: DPSValue) => {
       if (err) return callback(err)
-      callback(null, this._getFanOn(dp))
+      callback(null, this._getHomeKitBoolean(this._getFanOn(dp)))
     })
   }
 
   _getFanOn(dp: DPSValue): DPSValue {
-    return dp
+    return this._getHomeKitBoolean(dp)
   }
 
   setFanOn(value: DPSValue, callback: HomebridgeCallback): void {

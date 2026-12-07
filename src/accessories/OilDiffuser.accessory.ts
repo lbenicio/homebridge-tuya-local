@@ -130,7 +130,11 @@ class OilDiffuserAccessory extends BaseAccessory {
 
     // Led Light
 
-    const characteristicLightOn = lightService.getCharacteristic(Characteristic.On).updateValue(dps[this.dpLight]).on('get', this.getState.bind(this, this.dpLight)).on('set', this.setState.bind(this, this.dpLight))
+    const characteristicLightOn = lightService
+      .getCharacteristic(Characteristic.On)
+      .updateValue(this._getHomeKitBoolean(dps[this.dpLight]))
+      .on('get', this.getBooleanState.bind(this, this.dpLight))
+      .on('set', this.setState.bind(this, this.dpLight))
 
     const characteristicBrightness = lightService
       .getCharacteristic(Characteristic.Brightness)
@@ -206,7 +210,7 @@ class OilDiffuserAccessory extends BaseAccessory {
     this.characteristicRotationSpeed = characteristicRotationSpeed
 
     this.device.on('change', (changes: DPSState, _state: DPSState) => {
-      if (changes.hasOwnProperty(this.dpLight) && characteristicLightOn.value !== changes[this.dpLight]) characteristicLightOn.updateValue(changes[this.dpLight])
+      if (Object.prototype.hasOwnProperty.call(changes, this.dpLight)) this._updateBooleanCharacteristic(characteristicLightOn, changes[this.dpLight])
 
       if (changes.hasOwnProperty(this.dpActive)) {
         const newActive = this._getActive(changes[this.dpActive])

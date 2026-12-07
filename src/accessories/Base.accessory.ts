@@ -147,6 +147,30 @@ class BaseAccessory {
     return typeof b === 'boolean' ? b : typeof b === 'string' ? b.toLowerCase().trim() === 'true' : typeof b === 'number' ? b !== 0 : df
   }
 
+  _getHomeKitBoolean(value: unknown): boolean {
+    if (typeof value === 'boolean') return value
+    if (typeof value === 'number') return value !== 0
+    if (typeof value !== 'string') return false
+
+    const normalized = value.toLowerCase().trim()
+    if (['true', '1', 'on', 'yes', 'open', 'opened'].includes(normalized)) return true
+    if (['false', '0', 'off', 'no', 'closed', 'close'].includes(normalized)) return false
+    return false
+  }
+
+  getBooleanState(dp: string, callback: HomebridgeCallback): void {
+    this.getState(dp, (err, value) => {
+      if (err) return callback(err)
+      callback(null, this._getHomeKitBoolean(value))
+    })
+  }
+
+  _updateBooleanCharacteristic(characteristic: any, value: unknown): void {
+    if (value === undefined || value === null) return
+    const normalized = this._getHomeKitBoolean(value)
+    if (characteristic.value !== normalized) characteristic.updateValue(normalized)
+  }
+
   getState(dp: string | string[], callback: HomebridgeCallback): void {
     const cached = this.device.context.useCachedState && (Array.isArray(dp) ? dp.every((property) => Object.prototype.hasOwnProperty.call(this.device.state, property)) : Object.prototype.hasOwnProperty.call(this.device.state, dp))
     if (!this.device.connected && !cached) return callback(new Error('Not connected'))

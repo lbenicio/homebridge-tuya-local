@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Keep only matching on/off controls combined as one HomeKit/Matter control; keep all non-matching devices independent.
+- Serialize Matter accessory registration and cleanup to reduce startup resource-lock contention.
 - Keep same-named `Switch` devices on separate Matter accessories, without creating a multi-endpoint accessory.
 - Apply saved Homebridge UI custom names to `Outlet` devices as well as `SimpleLight` devices and individual `Switch` buttons.
 - Persist configured accessory and primary/button service names to Homebridge's cached HomeKit accessories immediately, before the first device-state update.
@@ -24,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Handle Tuya 3.4 state-query rejection replies as unavailable-state responses instead of malformed packets, without logging their raw encrypted frames.
+- Normalize power datapoints before updating HomeKit `On` characteristics so missing or non-boolean values do not reach HomeKit.
 - Prevent linked relay updates from echoing between devices when Tuya reports boolean power values in different formats. Skip commands for devices already in the requested state and pause a group temporarily after rapid repeated changes.
 - Treat empty cached-state events as initialization so the first real button action is relayed.
 

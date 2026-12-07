@@ -27,7 +27,7 @@ class SimpleDimmerAccessory extends BaseAccessory {
     this.dpPower = this._getCustomDP(this.device.context.dpPower) || '1'
     this.dpBrightness = this._getCustomDP(this.device.context.dpBrightness) || this._getCustomDP(this.device.context.dp) || '2'
 
-    const characteristicOn = service.getCharacteristic(Characteristic.On).updateValue(dps[this.dpPower]).on('get', this.getState.bind(this, this.dpPower)).on('set', this.setState.bind(this, this.dpPower))
+    const characteristicOn = service.getCharacteristic(Characteristic.On).updateValue(this._getHomeKitBoolean(dps[this.dpPower])).on('get', this.getBooleanState.bind(this, this.dpPower)).on('set', this.setState.bind(this, this.dpPower))
 
     const characteristicBrightness = service
       .getCharacteristic(Characteristic.Brightness)
@@ -36,7 +36,7 @@ class SimpleDimmerAccessory extends BaseAccessory {
       .on('set', this.setBrightness.bind(this))
 
     this.device.on('change', (changes: DPSState) => {
-      if (changes.hasOwnProperty(this.dpPower) && characteristicOn.value !== changes[this.dpPower]) characteristicOn.updateValue(changes[this.dpPower])
+      if (Object.prototype.hasOwnProperty.call(changes, this.dpPower)) this._updateBooleanCharacteristic(characteristicOn, changes[this.dpPower])
       if (changes.hasOwnProperty(this.dpBrightness) && this.convertBrightnessFromHomeKitToTuya(characteristicBrightness.value as number) !== changes[this.dpBrightness])
         characteristicBrightness.updateValue(this.convertBrightnessFromTuyaToHomeKit(changes[this.dpBrightness]))
     })

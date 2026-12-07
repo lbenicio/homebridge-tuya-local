@@ -27,10 +27,10 @@ class SimpleLightAccessory extends BaseAccessory {
 
     this.dpPower = this._getCustomDP(this.device.context.dpPower) || '1'
 
-    const characteristicOn = service.getCharacteristic(Characteristic.On).updateValue(dps[this.dpPower]).on('get', this.getState.bind(this, this.dpPower)).on('set', this.setState.bind(this, this.dpPower))
+    const characteristicOn = service.getCharacteristic(Characteristic.On).updateValue(this._getHomeKitBoolean(dps[this.dpPower])).on('get', this.getBooleanState.bind(this, this.dpPower)).on('set', this.setState.bind(this, this.dpPower))
 
     this.device.on('change', (changes: DPSState, state: DPSState) => {
-      if (changes.hasOwnProperty(this.dpPower) && characteristicOn.value !== changes[this.dpPower]) characteristicOn.updateValue(changes[this.dpPower])
+      if (Object.prototype.hasOwnProperty.call(changes, this.dpPower)) this._updateBooleanCharacteristic(characteristicOn, changes[this.dpPower])
       this.log.info('SimpleLight changed: ' + JSON.stringify(state))
     })
   }

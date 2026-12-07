@@ -45,7 +45,11 @@ class SimpleFanLightAccessory extends BaseAccessory {
     this.fanCurrentSpeed = 0
     this.useStrings = this._coerceBoolean(this.device.context.useStrings, true)
 
-    const characteristicFanOn = serviceFan.getCharacteristic(Characteristic.On).updateValue(this._getFanOn(dps[this.dpFanOn])).on('get', this.getFanOn.bind(this)).on('set', this.setFanOn.bind(this))
+    const characteristicFanOn = serviceFan
+      .getCharacteristic(Characteristic.On)
+      .updateValue(this._getHomeKitBoolean(this._getFanOn(dps[this.dpFanOn])))
+      .on('get', this.getFanOn.bind(this))
+      .on('set', this.setFanOn.bind(this))
 
     const characteristicRotationSpeed = serviceFan
       .getCharacteristic(Characteristic.RotationSpeed)
@@ -61,7 +65,11 @@ class SimpleFanLightAccessory extends BaseAccessory {
     let characteristicLightOn: any
     let characteristicBrightness: any
     if (this.useLight) {
-      characteristicLightOn = serviceLightbulb.getCharacteristic(Characteristic.On).updateValue(this._getLightOn(dps[this.dpLightOn])).on('get', this.getLightOn.bind(this)).on('set', this.setLightOn.bind(this))
+      characteristicLightOn = serviceLightbulb
+        .getCharacteristic(Characteristic.On)
+        .updateValue(this._getHomeKitBoolean(this._getLightOn(dps[this.dpLightOn])))
+        .on('get', this.getLightOn.bind(this))
+        .on('set', this.setLightOn.bind(this))
 
       if (this.useBrightness) {
         characteristicBrightness = serviceLightbulb
@@ -78,12 +86,12 @@ class SimpleFanLightAccessory extends BaseAccessory {
     }
 
     this.device.on('change', (changes: DPSState, state: DPSState) => {
-      if (changes.hasOwnProperty(this.dpFanOn) && characteristicFanOn.value !== changes[this.dpFanOn]) characteristicFanOn.updateValue(changes[this.dpFanOn])
+      if (Object.prototype.hasOwnProperty.call(changes, this.dpFanOn)) this._updateBooleanCharacteristic(characteristicFanOn, changes[this.dpFanOn])
 
       if (changes.hasOwnProperty(this.dpRotationSpeed) && this.convertRotationSpeedFromHomeKitToTuya(characteristicRotationSpeed.value as number) !== changes[this.dpRotationSpeed])
         characteristicRotationSpeed.updateValue(this.convertRotationSpeedFromTuyaToHomeKit(changes[this.dpRotationSpeed]))
 
-      if (changes.hasOwnProperty(this.dpLightOn) && characteristicLightOn && characteristicLightOn.value !== changes[this.dpLightOn]) characteristicLightOn.updateValue(changes[this.dpLightOn])
+      if (Object.prototype.hasOwnProperty.call(changes, this.dpLightOn) && characteristicLightOn) this._updateBooleanCharacteristic(characteristicLightOn, changes[this.dpLightOn])
 
       if (changes.hasOwnProperty(this.dpBrightness) && characteristicBrightness && characteristicBrightness.value !== changes[this.dpBrightness]) characteristicBrightness.updateValue(changes[this.dpBrightness])
 
@@ -94,12 +102,12 @@ class SimpleFanLightAccessory extends BaseAccessory {
   getFanOn(callback: HomebridgeCallback): void {
     this.getState(this.dpFanOn, (err: Error | null, dp: DPSValue) => {
       if (err) return callback(err)
-      callback(null, this._getFanOn(dp))
+      callback(null, this._getHomeKitBoolean(this._getFanOn(dp)))
     })
   }
 
   _getFanOn(dp: DPSValue): DPSValue {
-    return dp
+    return this._getHomeKitBoolean(dp)
   }
 
   setFanOn(value: DPSValue, callback: HomebridgeCallback): void {
@@ -156,12 +164,12 @@ class SimpleFanLightAccessory extends BaseAccessory {
   getLightOn(callback: HomebridgeCallback): void {
     this.getState(this.dpLightOn, (err: Error | null, dp: DPSValue) => {
       if (err) return callback(err)
-      callback(null, this._getLightOn(dp))
+      callback(null, this._getHomeKitBoolean(this._getLightOn(dp)))
     })
   }
 
   _getLightOn(dp: DPSValue): DPSValue {
-    return dp
+    return this._getHomeKitBoolean(dp)
   }
 
   setLightOn(value: DPSValue, callback: HomebridgeCallback): void {

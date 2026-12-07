@@ -636,7 +636,8 @@ class TuyaAccessory extends EventEmitter {
       return callback()
     }
 
-    if ((cmd === 10 || cmd === 16) && parsedPayload === 'json obj data unvalid') {
+    const statusError = Buffer.isBuffer(parsedPayload) ? parsedPayload.toString('utf8') : parsedPayload
+    if ((cmd === 10 || cmd === 16) && statusError === 'json obj data unvalid') {
       this._logOutageDetail(`${this.context.name} (${this.context.version}) didn't respond with its current state.`)
       this.emit('change', {}, this.state)
       return callback()
@@ -650,8 +651,7 @@ class TuyaAccessory extends EventEmitter {
           if (parsedPayload.dps) {
             this._changePayload(parsedPayload)
           } else {
-            this.log.info(`Malformed message from ${this.context.name} with command ${cmd}:`, decryptedMsg)
-            this.log.info(`Raw message from ${this.context.name} (${this.context.version}) with command ${cmd}:`, task.msg.toString('hex'))
+            this.log.debug(`Ignoring non-state response from ${this.context.name} with command ${cmd}.`)
           }
         }
         break

@@ -67,18 +67,18 @@ class MultiOutletAccessory extends BaseAccessory {
       let match: RegExpMatchArray | null
       if ((match = service.subtype.match(/^outlet (\d+)$/)) === null) return
 
-      characteristics[match[1]] = service.getCharacteristic(Characteristic.On).updateValue(dps[match[1]]).on('get', this.getPower.bind(this, match[1])).on('set', this.setPower.bind(this, match[1]))
+      characteristics[match[1]] = service.getCharacteristic(Characteristic.On).updateValue(this._getHomeKitBoolean(dps[match[1]])).on('get', this.getPower.bind(this, match[1])).on('set', this.setPower.bind(this, match[1]))
     })
 
     this.device.on('change', (changes: DPSState, _state: DPSState) => {
       Object.keys(changes).forEach((key) => {
-        if (characteristics[key] && characteristics[key].value !== changes[key]) characteristics[key].updateValue(changes[key])
+        if (characteristics[key]) this._updateBooleanCharacteristic(characteristics[key], changes[key])
       })
     })
   }
 
   getPower(dp: string, callback: HomebridgeCallback): void {
-    callback(null, this.device.state[dp])
+    callback(null, this._getHomeKitBoolean(this.device.state[dp]))
   }
 
   setPower(dp?: string, value?: DPSValue, callback?: HomebridgeCallback): void {

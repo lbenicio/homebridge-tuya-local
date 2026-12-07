@@ -76,6 +76,7 @@ export default class MatterAccessoryManager {
   private readonly knownDevices = new Map<string, MatterDevice>()
   private readonly deviceRecordKeys = new Map<string, string>()
   private readonly recordLifecycle = new Map<string, Promise<void>>()
+  private lifecycleQueue: Promise<void> = Promise.resolve()
   private expectedDeviceIds = new Set<string>()
 
   constructor(
@@ -151,7 +152,7 @@ export default class MatterAccessoryManager {
       registered: false,
       removed: false,
       listener: (changes, state) => {
-        void this.updateState(matter, record, changes, state).catch((error: unknown) => {
+        void this.enqueueLifecycle(() => this.updateState(matter, record, changes, state)).catch((error: unknown) => {
           this.log.debug('Failed to update Matter accessory %s: %s', record.accessory.displayName, error)
         })
       },
@@ -186,14 +187,16 @@ export default class MatterAccessoryManager {
     const previousLifecycle = this.recordLifecycle.get(recordKey) || Promise.resolve()
     const cleanup = previousLifecycle
       .catch((): undefined => undefined)
-      .then(async () => {
-        if (!record.registered || !this.api.matter) return
-        try {
-          await this.api.matter.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [record.accessory])
-        } catch (error) {
-          this.log.debug('Matter accessory %s could not be unregistered: %s', record.accessory.displayName, error)
-        }
-      })
+      .then(() =>
+        this.enqueueLifecycle(async () => {
+          if (!record.registered || !this.api.matter) return
+          try {
+            await this.api.matter.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [record.accessory])
+          } catch (error) {
+            this.log.debug('Matter accessory %s could not be unregistered: %s', record.accessory.displayName, error)
+          }
+        }),
+      )
     this.recordLifecycle.set(recordKey, cleanup)
   }
 
@@ -402,8 +405,14 @@ export default class MatterAccessoryManager {
 
   private scheduleRegister(matter: MatterApi, recordKey: string, record: MatterRecord): void {
     const previousLifecycle = this.recordLifecycle.get(recordKey) || Promise.resolve()
-    const registration = previousLifecycle.catch((): undefined => undefined).then(() => this.register(matter, recordKey, record))
+    const registration = previousLifecycle.catch((): undefined => undefined).then(() => this.enqueueLifecycle(() => this.register(matter, recordKey, record)))
     this.recordLifecycle.set(recordKey, registration)
+  }
+
+  private enqueueLifecycle(operation: () => Promise<void>): Promise<void> {
+    const next = this.lifecycleQueue.catch((): undefined => undefined).then(operation)
+    this.lifecycleQueue = next.catch((): undefined => undefined)
+    return next
   }
 
   private createFanEndpoint(matter: MatterApi, device: MatterDevice, id?: string, displayName = device.context.name || device.context.id): MatterEndpoint {
@@ -537,7 +546,7 @@ export default class MatterAccessoryManager {
       this.cachedAccessories.delete(deviceId)
     } catch (error) {
       if (attempts < 10 && !record.removed) {
-        record.retryTimer = setTimeout(() => void this.register(matter, deviceId, record, attempts + 1), 1000)
+        record.retryTimer = setTimeout(() => void this.enqueueLifecycle(() => this.register(matter, deviceId, record, attempts + 1)), 1000)
         return
       }
       this.log.warn('Failed to register Matter accessory %s: %s', record.accessory.displayName, error)
@@ -555,7 +564,7 @@ export default class MatterAccessoryManager {
 
   private async updateState(matter: MatterApi, record: MatterRecord, changes: DPSState, state: DPSState, force = false): Promise<void> {
     const type = String(record.device.context.type || '').toLowerCase()
-    if (!record.registered && !force) return
+    if (record.removed || (!record.registered && !force)) return
 
     if (type === 'wirelessswitch') {
       if (!matter.switch || !Object.keys(changes).length) return
@@ -646,10 +655,12 @@ export default class MatterAccessoryManager {
   private async unregisterCached(deviceId: string, accessory: any): Promise<void> {
     this.cachedAccessories.delete(deviceId)
     if (!this.api.matter) return
-    try {
-      await this.api.matter.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory])
-    } catch (error) {
-      this.log.debug('Matter accessory %s was not registered: %s', accessory.displayName, error)
-    }
+    await this.enqueueLifecycle(async () => {
+      try {
+        await this.api.matter!.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory])
+      } catch (error) {
+        this.log.debug('Matter accessory %s was not registered: %s', accessory.displayName, error)
+      }
+    })
   }
 }

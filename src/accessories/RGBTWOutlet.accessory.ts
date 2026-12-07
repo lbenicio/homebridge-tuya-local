@@ -98,7 +98,11 @@ class RGBTWOutletAccessory extends BaseAccessory {
       wattsDivisor: parseInt(this.device.context.wattsDivisor) || 10,
     }
 
-    const characteristicLightOn = lightService.getCharacteristic(Characteristic.On).updateValue(dps[this.dpLight]).on('get', this.getState.bind(this, this.dpLight)).on('set', this.setState.bind(this, this.dpLight))
+    const characteristicLightOn = lightService
+      .getCharacteristic(Characteristic.On)
+      .updateValue(this._getHomeKitBoolean(dps[this.dpLight]))
+      .on('get', this.getBooleanState.bind(this, this.dpLight))
+      .on('set', this.setState.bind(this, this.dpLight))
 
     const characteristicBrightness = lightService
       .getCharacteristic(Characteristic.Brightness)
@@ -156,10 +160,14 @@ class RGBTWOutletAccessory extends BaseAccessory {
         .on('get', this.getDividedState.bind(this, energyKeys.watts, energyKeys.wattsDivisor))
     } else this._removeCharacteristic(outletService, EnergyCharacteristics.Watts)
 
-    const characteristicOutletOn = outletService.getCharacteristic(Characteristic.On).updateValue(dps[this.dpPower]).on('get', this.getState.bind(this, this.dpPower)).on('set', this.setState.bind(this, this.dpPower))
+    const characteristicOutletOn = outletService
+      .getCharacteristic(Characteristic.On)
+      .updateValue(this._getHomeKitBoolean(dps[this.dpPower]))
+      .on('get', this.getBooleanState.bind(this, this.dpPower))
+      .on('set', this.setState.bind(this, this.dpPower))
 
     this.device.on('change', (changes: DPSState, state: DPSState) => {
-      if (changes.hasOwnProperty(this.dpLight) && characteristicLightOn.value !== changes[this.dpLight]) characteristicLightOn.updateValue(changes[this.dpLight])
+      if (Object.prototype.hasOwnProperty.call(changes, this.dpLight)) this._updateBooleanCharacteristic(characteristicLightOn, changes[this.dpLight])
 
       switch (state[this.dpMode]) {
         case this.cmdWhite:
@@ -201,7 +209,7 @@ class RGBTWOutletAccessory extends BaseAccessory {
           }
       }
 
-      if (changes.hasOwnProperty(this.dpPower) && characteristicOutletOn.value !== changes[this.dpPower]) characteristicOutletOn.updateValue(changes[this.dpPower])
+      if (Object.prototype.hasOwnProperty.call(changes, this.dpPower)) this._updateBooleanCharacteristic(characteristicOutletOn, changes[this.dpPower])
 
       if (changes.hasOwnProperty(energyKeys.volts as string) && characteristicVolts) {
         const newVolts = this._getDividedState(changes[energyKeys.volts as string], energyKeys.voltsDivisor)
