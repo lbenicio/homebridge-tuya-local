@@ -1,6 +1,6 @@
 {
   "name": "@lbenicio/homebridge-tuya-local",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Homebridge plugin to control Tuya devices locally over LAN",
   "workspaces": [
     "scripts/npm-cli-shim"
