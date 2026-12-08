@@ -9,8 +9,6 @@
 [![homebridge](https://img.shields.io/badge/homebridge-%3E%3D1.6.0-blue)](https://homebridge.io)
 [![license](https://img.shields.io/npm/l/@lbenicio/homebridge-tuya-local)](LICENSE)
 
----
-
 ## Table of Contents
 
 - [Homebridge Tuya Local Platform](#homebridge-tuya-local)
@@ -26,8 +24,6 @@
   - [Security](#security)
   - [Support this project](#support-this-project)
   - [License](#license)
-
----
 
 ## Quick Start
 
@@ -65,8 +61,6 @@ Add to your Homebridge `config.json`:
 
 > **Need your device credentials?** See the [Getting Local Keys](https://docs.lbenicio.io/homebridge-tuya-local/get-local-keys) guide.
 
----
-
 ## Matter
 
 On Homebridge 2, enable the Matter protocol for this platform's child bridge in the Homebridge UI. The plugin publishes supported Tuya LAN devices through that bridge; it does not require a Tuya cloud connection.
@@ -84,8 +78,6 @@ Homebridge's Matter implementation is community-provided and is not CSA-certifie
 
 The existing HomeKit bridge remains available, and device UUIDs are kept stable when switching the package name.
 
----
-
 ## Why Local Control?
 
 Tuya's cloud relies on remote servers. Any outage, policy change, or internet disruption can leave your automations unresponsive. This plugin talks directly to your devices over your LAN using the Tuya protocol (v3.1, v3.3, v3.4, v3.5):
@@ -93,8 +85,6 @@ Tuya's cloud relies on remote servers. Any outage, policy change, or internet di
 - **Works offline:** your smart home keeps working even when the internet is down
 - **Instant response:** no round-trip to the cloud; commands execute in milliseconds
 - **No subscription:** zero dependency on Tuya's infrastructure or account
-
----
 
 ## Features
 
@@ -107,47 +97,42 @@ Tuya's cloud relies on remote servers. Any outage, policy change, or internet di
 - **Multi-protocol Support:** Protocol handling for Tuya LAN versions v3.1, v3.3, v3.4, and v3.5, using the protection available in each version
 - **TypeScript:** Fully typed codebase with comprehensive test coverage
 
----
-
 ## Supported Devices
 
-<!-- prettier-ignore -->
-| Device                                |        Type key         |
-| :------------------------------------ | :---------------------: |
-| Air Conditioner                       |    `AirConditioner`     |
-| Air Purifier                          |      `AirPurifier`      |
-| Circuit Breaker Monitor _(read-only)_ | `CircuitBreakerMonitor` |
-| Contact / Door Sensor                 | `ContactSensor`         |
-| Heat Convector                        |       `Convector`       |
-| Non-sequential Power Strip            |   `CustomMultiOutlet`   |
-| Dehumidifier                          |     `Dehumidifier`      |
-| Smart Fan Regulator                   |          `Fan`          |
-| Smart Fan with Light                  |       `FanLight`        |
-| Garage Door                           |      `GarageDoor`       |
-| Infrared / RF Hub                     |      `InfraredHub`      |
-| Mapped Heat Pump Heater               | `MappedHeatPumpHeater`  |
-| Smart Power Strip                     |      `MultiOutlet`      |
-| Oil Diffuser                          |      `OilDiffuser`      |
-| Smart Plug                            |        `Outlet`         |
-| Smart Plug w/ Color Lights            |      `RGBTWOutlet`      |
-| White and Color Light Bulb            |      `RGBTWLight`       |
-| Simple Blinds                         |     `SimpleBlinds`      |
-| Simple Dimmer                         |     `SimpleDimmer`      |
-| Simple Dimmer 2                       |     `SimpleDimmer2`     |
-| Simple Heater                         |     `SimpleHeater`      |
-| Simple Light Bulb                     |      `SimpleLight`      |
+| Device                                |        Type key             |
+| :------------------------------------ | :-------------------------: |
+| Air Conditioner                       |    `AirConditioner`         |
+| Air Purifier                          |      `AirPurifier`          |
+| Circuit Breaker Monitor _(read-only)_ | `CircuitBreakerMonitor`     |
+| Contact / Door Sensor                 | `ContactSensor`             |
+| Heat Convector                        |       `Convector`           |
+| Non-sequential Power Strip            |   `CustomMultiOutlet`       |
+| Dehumidifier                          |     `Dehumidifier`          |
+| Smart Fan Regulator                   |          `Fan`              |
+| Smart Fan with Light                  |       `FanLight`            |
+| Garage Door                           |      `GarageDoor`           |
+| Infrared / RF Hub                     |      `InfraredHub`          |
+| Mapped Heat Pump Heater               | `MappedHeatPumpHeater`      |
+| Smart Power Strip                     |      `MultiOutlet`          |
+| Oil Diffuser                          |      `OilDiffuser`          |
+| Smart Plug                            |        `Outlet`             |
+| Smart Plug w/ Color Lights            |      `RGBTWOutlet`          |
+| White and Color Light Bulb            |      `RGBTWLight`           |
+| Simple Blinds                         |     `SimpleBlinds`          |
+| Simple Dimmer                         |     `SimpleDimmer`          |
+| Simple Dimmer 2                       |     `SimpleDimmer2`         |
+| Simple Heater                         |     `SimpleHeater`          |
+| Simple Light Bulb                     |      `SimpleLight`          |
 | Temperature and Humidity Sensor       | `TemperatureHumiditySensor` |
-| Multi-Switch                          |        `Switch`         |
-| Tunable White Light Bulb              |        `TWLight`        |
-| Water Valve                           |      `WaterValve`       |
-| Wireless Zigbee Switch                |    `WirelessSwitch`    |
-| Zigbee Gateway                        |        `Gateway`        |
+| Multi-Switch                          |        `Switch`             |
+| Tunable White Light Bulb              |        `TWLight`            |
+| Water Valve                           |      `WaterValve`           |
+| Wireless Zigbee Switch                |    `WirelessSwitch`         |
+| Zigbee Gateway                        |        `Gateway`            |
 
 > The `type` value is **case-insensitive**. `"SimpleLight"`, `"simplelight"`, and `"SIMPLELIGHT"` all work.
 
 Full per-device configuration details and DataPoint overrides are covered in the [Supported Device Types](https://docs.lbenicio.io/homebridge-tuya-local/device-types) docs.
-
----
 
 ## Documentation
 
@@ -159,21 +144,15 @@ Full documentation is available at **[docs.lbenicio.io/homebridge-tuya-local](ht
 - [Supported Device Types](https://docs.lbenicio.io/homebridge-tuya-local/device-types)
 - [Troubleshooting](https://docs.lbenicio.io/homebridge-tuya-local/troubleshooting)
 
----
-
 ## Contributing
 
 Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding standards, and pull request guidelines.
-
----
 
 ## Security
 
 UDP discovery is unauthenticated, and Tuya protocol versions 3.1 and 3.3 do not authenticate status-frame integrity. Keep Homebridge and Tuya devices on a trusted LAN. Where supported, configure a fixed IP and protocol version 3.4 or 3.5 for authenticated frame handling.
 
 For security vulnerabilities, please see [SECURITY.md](SECURITY.md) for responsible disclosure procedures.
-
----
 
 ## License
 
