@@ -1,7 +1,5 @@
 # Homebridge Tuya Local Platform
 
----
-
 **Control Tuya smart devices locally over LAN through Apple HomeKit. No cloud, no latency.**
 
 [![unit tests](https://github.com/lbenicio/homebridge-tuya-local/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/lbenicio/homebridge-tuya-local/actions/workflows/unit-tests.yml)
