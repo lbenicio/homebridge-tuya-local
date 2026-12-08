@@ -86,36 +86,36 @@ The existing HomeKit bridge remains available, and device UUIDs are kept stable 
 
 ## Supported Devices
 
-| Device                                |        Type key             |
+| Device                                |          Type key           |
 | :------------------------------------ | :-------------------------: |
-| Air Conditioner                       |    `AirConditioner`         |
-| Air Purifier                          |      `AirPurifier`          |
-| Circuit Breaker Monitor _(read-only)_ | `CircuitBreakerMonitor`     |
-| Contact / Door Sensor                 | `ContactSensor`             |
-| Heat Convector                        |       `Convector`           |
-| Non-sequential Power Strip            |   `CustomMultiOutlet`       |
-| Dehumidifier                          |     `Dehumidifier`          |
-| Smart Fan Regulator                   |          `Fan`              |
-| Smart Fan with Light                  |       `FanLight`            |
-| Garage Door                           |      `GarageDoor`           |
-| Infrared / RF Hub                     |      `InfraredHub`          |
-| Mapped Heat Pump Heater               | `MappedHeatPumpHeater`      |
-| Smart Power Strip                     |      `MultiOutlet`          |
-| Oil Diffuser                          |      `OilDiffuser`          |
-| Smart Plug                            |        `Outlet`             |
-| Smart Plug w/ Color Lights            |      `RGBTWOutlet`          |
-| White and Color Light Bulb            |      `RGBTWLight`           |
-| Simple Blinds                         |     `SimpleBlinds`          |
-| Simple Dimmer                         |     `SimpleDimmer`          |
-| Simple Dimmer 2                       |     `SimpleDimmer2`         |
-| Simple Heater                         |     `SimpleHeater`          |
-| Simple Light Bulb                     |      `SimpleLight`          |
+| Air Conditioner                       |      `AirConditioner`       |
+| Air Purifier                          |        `AirPurifier`        |
+| Circuit Breaker Monitor _(read-only)_ |   `CircuitBreakerMonitor`   |
+| Contact / Door Sensor                 |       `ContactSensor`       |
+| Heat Convector                        |         `Convector`         |
+| Non-sequential Power Strip            |     `CustomMultiOutlet`     |
+| Dehumidifier                          |       `Dehumidifier`        |
+| Smart Fan Regulator                   |            `Fan`            |
+| Smart Fan with Light                  |         `FanLight`          |
+| Garage Door                           |        `GarageDoor`         |
+| Infrared / RF Hub                     |        `InfraredHub`        |
+| Mapped Heat Pump Heater               |   `MappedHeatPumpHeater`    |
+| Smart Power Strip                     |        `MultiOutlet`        |
+| Oil Diffuser                          |        `OilDiffuser`        |
+| Smart Plug                            |          `Outlet`           |
+| Smart Plug w/ Color Lights            |        `RGBTWOutlet`        |
+| White and Color Light Bulb            |        `RGBTWLight`         |
+| Simple Blinds                         |       `SimpleBlinds`        |
+| Simple Dimmer                         |       `SimpleDimmer`        |
+| Simple Dimmer 2                       |       `SimpleDimmer2`       |
+| Simple Heater                         |       `SimpleHeater`        |
+| Simple Light Bulb                     |        `SimpleLight`        |
 | Temperature and Humidity Sensor       | `TemperatureHumiditySensor` |
-| Multi-Switch                          |        `Switch`             |
-| Tunable White Light Bulb              |        `TWLight`            |
-| Water Valve                           |      `WaterValve`           |
-| Wireless Zigbee Switch                |    `WirelessSwitch`         |
-| Zigbee Gateway                        |        `Gateway`            |
+| Multi-Switch                          |          `Switch`           |
+| Tunable White Light Bulb              |          `TWLight`          |
+| Water Valve                           |        `WaterValve`         |
+| Wireless Zigbee Switch                |      `WirelessSwitch`       |
+| Zigbee Gateway                        |          `Gateway`          |
 
 > The `type` value is **case-insensitive**. `"SimpleLight"`, `"simplelight"`, and `"SIMPLELIGHT"` all work.
 

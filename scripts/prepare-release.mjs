@@ -28,7 +28,10 @@ function readSection(lines, name, dated = false) {
   const end = lines.findIndex((line, index) => index > start && /^## \[[^\]]+\]/.test(line))
   const stop = end === -1 ? lines.length : end
   const header = lines[start]
-  const body = lines.slice(start + 1, stop).join('\n').trim()
+  const body = lines
+    .slice(start + 1, stop)
+    .join('\n')
+    .trim()
   return { start, end, header, body }
 }
 
@@ -70,7 +73,10 @@ if (existingRelease) {
 
   const date = new Date().toISOString().slice(0, 10)
   const header = `## [${releaseVersion}] - ${date}`
-  const preceding = lines.slice(0, unreleased.start + 1).join('\n').replace(/\s+$/, '')
+  const preceding = lines
+    .slice(0, unreleased.start + 1)
+    .join('\n')
+    .replace(/\s+$/, '')
   const historical = unreleased.end === -1 ? '' : lines.slice(unreleased.end).join('\n').replace(/^\s+/, '')
   const updatedChangelog = [preceding, `${header}\n\n${unreleased.body}`, historical].filter(Boolean).join('\n\n').replace(/\n*$/, '\n')
   writeFileSync(changelogPath, updatedChangelog)
