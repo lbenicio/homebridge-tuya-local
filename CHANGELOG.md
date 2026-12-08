@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-07
+
 ### Added
 
-- Same-named on/off controls from `SimpleLight` devices and individual `Switch` buttons, including saved Homebridge UI custom names, are exposed as one HomeKit control with state relayed across the group.
+- Same-named on/off controls from individual `Switch` buttons, including saved Homebridge UI custom names, are exposed as one HomeKit control with state relayed across the group.
 - Duplicate `Switch` button services are removed from their physical accessory when represented by a grouped control; unrelated buttons on that switch remain available.
 - Disabled devices, plugin-hidden gateways, and Homebridge UI-hidden devices are excluded from relay groups. `excludeFromRelayGroups` provides a manual override when UI layout data is unavailable.
 - Homebridge UI layout changes refresh relay group membership automatically without a Homebridge restart.
@@ -30,10 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prevent linked relay updates from echoing between devices when Tuya reports boolean power values in different formats. Skip commands for devices already in the requested state and pause a group temporarily after rapid repeated changes.
 - Treat empty cached-state events as initialization so the first real button action is relayed.
 
-## [2.1.1] - 2026-11-28
+## [2.1.1] - 2026-12-06
 
 ### Added
 
+- Grouped same-named `SimpleLight` devices as one accessory.
 - Added per-device Matter hiding and automatic Matter grouping for same-named `Switch` devices. Set `disableSameNameSwitchMerging` to `true` to keep them separate.
 - Added `hideFromHome` to keep a device connected while excluding it from Apple Home and Matter.
 

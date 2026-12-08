@@ -1,25 +1,15 @@
-<div align="center">
-
-  <br />
-
-  <img src="docs/public/logo.svg" alt="lbenicio" width="96" />
-
-<br /><br />
-
 # Homebridge Tuya Local Platform
+
+---
 
 **Control Tuya smart devices locally over LAN through Apple HomeKit. No cloud, no latency.**
 
-  <br />
-
-[![CI](https://github.com/lbenicio/homebridge-tuya-local/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/lbenicio/homebridge-tuya-local/actions/workflows/unit-tests.yml)
-[![Codecov](https://codecov.io/gh/lbenicio/homebridge-tuya-local/branch/main/graph/badge.svg)](https://codecov.io/gh/lbenicio/homebridge-tuya-local)
+[![unit tests](https://github.com/lbenicio/homebridge-tuya-local/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/lbenicio/homebridge-tuya-local/actions/workflows/unit-tests.yml)
+[![codecov](https://codecov.io/gh/lbenicio/homebridge-tuya-local/branch/main/graph/badge.svg)](https://codecov.io/gh/lbenicio/homebridge-tuya-local)
+[![node.js](https://img.shields.io/badge/node-%3E%3D26.0.0-339933)](https://www.npmjs.com/package/@lbenicio/homebridge-tuya-local)
 [![npm version](https://img.shields.io/npm/v/@lbenicio/homebridge-tuya-local)](https://www.npmjs.com/package/@lbenicio/homebridge-tuya-local)
-[![Node.js](https://img.shields.io/badge/node-%3E%3D26.0.0-339933)](https://www.npmjs.com/package/@lbenicio/homebridge-tuya-local)
-[![Homebridge](https://img.shields.io/badge/homebridge-%3E%3D1.6.0-blue)](https://homebridge.io)
+[![homebridge](https://img.shields.io/badge/homebridge-%3E%3D1.6.0-blue)](https://homebridge.io)
 [![license](https://img.shields.io/npm/l/@lbenicio/homebridge-tuya-local)](LICENSE)
-
-</div>
 
 ---
 
@@ -179,32 +169,11 @@ Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for dev
 
 ---
 
-## Contributors
-
-Thank you to everyone who has contributed to this plugin. Protocol support, device types and bug fixes here come from people testing against hardware we do not own, and the plugin is better for it.
-
-<a href="https://github.com/lbenicio/homebridge-tuya-local/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=lbenicio/homebridge-tuya-local" alt="Contributors to homebridge-tuya-local" />
-</a>
-
-Reporting a device that does not work, or confirming that one does, is a real contribution too. See [open issues](https://github.com/lbenicio/homebridge-tuya-local/issues).
-
----
-
 ## Security
 
 UDP discovery is unauthenticated, and Tuya protocol versions 3.1 and 3.3 do not authenticate status-frame integrity. Keep Homebridge and Tuya devices on a trusted LAN. Where supported, configure a fixed IP and protocol version 3.4 or 3.5 for authenticated frame handling.
 
 For security vulnerabilities, please see [SECURITY.md](SECURITY.md) for responsible disclosure procedures.
-
----
-
-## Support this project
-
-If this plugin helps your Homebridge setup, consider sponsoring development. Maintaining device integrations, testing hardware, and providing support takes significant time. GitHub Sponsors helps ensure long-term maintenance.
-
-- ❤️ [Sponsor via GitHub](https://github.com/sponsors/joseporto)
-- ⭐ [Star the repository](https://github.com/lbenicio/homebridge-tuya-local)
 
 ---
 

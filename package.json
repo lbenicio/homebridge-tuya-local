@@ -2,17 +2,11 @@
   "name": "@lbenicio/homebridge-tuya-local",
   "version": "2.1.2",
   "description": "Homebridge plugin to control Tuya devices locally over LAN",
-  "workspaces": [
-    "scripts/npm-cli-shim"
-  ],
-  "author": "Leonardo Benicio <hi@lbenicio.dev>",
   "license": "GPL-3.0-only",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "scripts": {
     "start:dev": "tsc --watch",
     "build:tsc": "tsc",
-    "fs:clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build:clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
@@ -28,8 +22,6 @@
     "validate:quality": "npm run validate:type && npm run validate:lint && npm run validate:format && npm run test:unit",
     "deps:install": "npm install --verbose --no-fund",
     "deps:update": "npm-check-updates -u && npm run deps:install",
-    "prepare": "npm run build:tsc",
-    "prebuild": "npm run clean",
     "prepublishOnly": "npm run build:tsc"
   },
   "dependencies": {
@@ -106,6 +98,16 @@
       ]
     ]
   },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "workspaces": [
+    "scripts/npm-cli-shim"
+  ],
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": true
+  },
+  "author": "Leonardo Benicio <hi@lbenicio.dev>",
   "homepage": "https://github.com/lbenicio/homebridge-tuya-local#readme",
   "repository": {
     "type": "git",
@@ -129,9 +131,5 @@
     "local",
     "supports-hap",
     "supports-matter"
-  ],
-  "allowScripts": {
-    "esbuild@0.28.2": true,
-    "fsevents@2.3.3": true
-  }
+  ]
 }
