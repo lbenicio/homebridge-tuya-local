@@ -90,7 +90,7 @@ describe('SwitchAccessory', () => {
 
   describe('multiple switches', () => {
     it('maps configured names to switch numbers and their matching DPs', () => {
-      const { switchAcc, device, accessory, Service, Characteristic } = createSwitch({
+      const { switchAcc, _device, accessory, Service, Characteristic } = createSwitch({
         switchCount: 2,
         switchNames: ['Kitchen Light', 'Outside Kitchen Light'],
       })
