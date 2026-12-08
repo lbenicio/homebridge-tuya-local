@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Remove the VitePress build setup; documentation remains available as Markdown in the repository.
+- Replaced semantic-release with a manually dispatched GitHub release workflow that uses `CHANGELOG.md` for release notes.
+- Reorganized the TypeScript source by domain and the tests into domain-specific folders, while expanding accessory and platform coverage.
+- Simplified the README and updated contribution guidance to match the current documentation and scripts.
+
+### Removed
+
+- Removed the VitePress site and build setup, the obsolete configuration examples page, and unused public assets. Documentation remains available as Markdown in the repository.
 
 ## [2.1.2] - 2026-12-07
 
