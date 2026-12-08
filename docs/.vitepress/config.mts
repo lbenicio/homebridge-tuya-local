@@ -15,7 +15,7 @@ export default defineConfig({
     ['meta', { property: 'og:description', content: 'Control Tuya devices locally over LAN through Apple HomeKit.' }],
   ],
   sitemap: {
-    hostname: 'https://docs.lbenicio.io/homebridge-tuya-local/',
+    hostname: 'docs/',
   },
 
   lastUpdated: true,

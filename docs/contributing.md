@@ -220,19 +220,13 @@ When opening an issue, include:
 
 ## Release Process
 
-Releases are **fully automated** via semantic-release:
+Releases are started manually from the `main` branch using the GitHub Actions **Release** workflow.
 
-1. Commits pushed to `master` trigger CI
-2. semantic-release analyzes commit messages
-3. If release-worthy commits exist:
-   - Version is bumped automatically
-   - `CHANGELOG.md` is generated
-   - Git tag is created
-   - GitHub release is published
-   - Package is published to npm
-   - Documentation is deployed to GitHub Pages
+1. Add user-facing notes under `## [Unreleased]` in `CHANGELOG.md`.
+2. Run **Release** from `main` and enter the stable SemVer version to publish (without a `v` prefix).
+3. The workflow promotes the notes to a dated changelog section, updates the package version, builds the plugin, publishes to npm using trusted publishing, and creates the matching GitHub tag and release.
 
-**You do not need to manually update version numbers or CHANGELOG.md.**
+The workflow fails if the version is invalid, the changelog has no unreleased notes, or the build fails.
 
 ## Questions?
 

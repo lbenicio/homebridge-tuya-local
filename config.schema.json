@@ -2,7 +2,7 @@
   "pluginAlias": "TuyaLocalPlatform",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "For setup instructions, device configuration, and troubleshooting, visit the [documentation](https://docs.lbenicio.io/homebridge-tuya-local/).",
+  "headerDisplay": "For setup instructions, device configuration, and troubleshooting, visit the [documentation](docs/).",
   "footerDisplay": "",
   "schema": {
     "type": "object",
@@ -171,7 +171,7 @@
             "id": {
               "type": "string",
               "title": "Tuya ID",
-              "description": "If you don't have the Tuya ID or Key, follow the steps in the <a href='https://docs.lbenicio.io/homebridge-tuya-local/get-local-keys' target='_blank'>Getting Local Keys</a> guide.",
+              "description": "If you don't have the Tuya ID or Key, follow the steps in the <a href='docs/get-local-keys' target='_blank'>Getting Local Keys</a> guide.",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices].type !== 'null';"
               }
