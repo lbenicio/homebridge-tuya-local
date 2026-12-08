@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events'
 import { describe, expect, it, vi } from 'vitest'
-import LinkedSwitchManager from '../../src/LinkedSwitchManager'
+import LinkedSwitchManager from '../../src/managers/LinkedSwitch.manager'
 import type { DPSState } from '../../src/types'
 
 function createDevice(id: string, name: string) {

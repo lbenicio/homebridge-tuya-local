@@ -1,5 +1,5 @@
-import type { DPSState, LinkedSwitchGroup, LinkedSwitchMember, Logger, TuyaDeviceConfig } from './types'
-import type { HomebridgeUiAccessoryRecord } from './HomebridgeUiLayout'
+import type { DPSState, LinkedSwitchGroup, LinkedSwitchMember, Logger, TuyaDeviceConfig } from '../types'
+import type { HomebridgeUiAccessoryRecord } from '../platform/HomebridgeUi.layout'
 
 type LinkedDevice = {
   context: { id: string; name?: string }

@@ -1,4 +1,4 @@
-import type { DPSState, TuyaDeviceConfig } from './types'
+import type { DPSState, TuyaDeviceConfig } from '../types'
 
 const PLUGIN_NAME = '@lbenicio/homebridge-tuya-local'
 const PLATFORM_NAME = 'TuyaLocalPlatform'

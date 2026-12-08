@@ -140,4 +140,55 @@ describe('ContactSensorAccessory', () => {
     expect(sensor._getContactState(false)).toBe(1)
     expect(sensor._getBatteryLevel(85)).toBe(85)
   })
+
+  it('registers contact and battery characteristics, updates them from device reports, and serves getters', async () => {
+    const { platform, Characteristic } = createPlatform()
+    const device = createMockTuyaDevice({ type: 'contactsensor', dpContact: 4, dpBattery: 8 } as any)
+    const accessory = createMockPlatformAccessory({ name: 'Door Sensor' })
+    const sensor = new ContactSensorAccessory(platform, accessory, device, false)
+    sensor._registerPlatformAccessory()
+    sensor._registerCharacteristics({ '4': 'closed', '8': 8 })
+
+    const contactService = accessory.getService(platform.api.hap.Service.ContactSensor)
+    const batteryService = accessory.getService(platform.api.hap.Service.BatteryService)
+    const contact = contactService.getCharacteristic(Characteristic.ContactSensorState)
+    const battery = batteryService.getCharacteristic(Characteristic.BatteryLevel)
+    const lowBattery = batteryService.getCharacteristic(Characteristic.StatusLowBattery)
+
+    expect(contact.value).toBe(Characteristic.ContactSensorState.CONTACT_DETECTED)
+    expect(battery.value).toBe(8)
+    expect(lowBattery.value).toBe(Characteristic.StatusLowBattery.BATTERY_LEVEL_LOW)
+
+    device.state = { '4': 'open', '8': 75 }
+    device.emit('change', { '4': 'open', '8': 75 }, device.state)
+    expect(contact.value).toBe(Characteristic.ContactSensorState.CONTACT_NOT_DETECTED)
+    expect(battery.value).toBe(75)
+    expect(lowBattery.value).toBe(Characteristic.StatusLowBattery.BATTERY_LEVEL_NORMAL)
+
+    device.connected = true
+    const contactState = await new Promise<number>((resolve, reject) => sensor.getContactState((error, value) => (error ? reject(error) : resolve(value as number))))
+    const batteryLevel = await new Promise<number>((resolve, reject) => sensor.getBattery((error, value) => (error ? reject(error) : resolve(value as number))))
+    const batteryStatus = await new Promise<number>((resolve, reject) => sensor.getBatteryLow((error, value) => (error ? reject(error) : resolve(value as number))))
+    expect(contactState).toBe(Characteristic.ContactSensorState.CONTACT_NOT_DETECTED)
+    expect(batteryLevel).toBe(75)
+    expect(batteryStatus).toBe(Characteristic.StatusLowBattery.BATTERY_LEVEL_NORMAL)
+  })
+
+  it('reports unavailable readings, supports disabled battery DPs, and clamps invalid battery values', async () => {
+    const { platform } = createPlatform()
+    const device = createMockTuyaDevice({ type: 'contactsensor', dpBattery: 0 } as any)
+    const accessory = createMockPlatformAccessory({ name: 'Door Sensor' })
+    const sensor = new ContactSensorAccessory(platform, accessory, device, false)
+    sensor._registerPlatformAccessory()
+    sensor._registerCharacteristics({})
+
+    expect(accessory.getService(platform.api.hap.Service.BatteryService)).toBeUndefined()
+    expect(sensor.dpBattery).toBe(false)
+    expect(sensor._getBatteryLevel('not a number')).toBe(0)
+    expect(sensor._getBatteryLevel(-20)).toBe(0)
+    expect(sensor._getBatteryLevel(120)).toBe(100)
+
+    await expect(new Promise((resolve) => sensor.getContactState((error) => resolve(error)))).resolves.toBeInstanceOf(Error)
+    await expect(new Promise((resolve) => sensor.getBattery((error) => resolve(error)))).resolves.toBeInstanceOf(Error)
+  })
 })

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { EventEmitter } from 'events'
 import crypto from 'crypto'
-import TuyaAccessory from '../../src/protocol/TuyaAccessory'
+import TuyaAccessory from '../../src/protocol/TuyaAccessory.protocol'
 import { createMockLogger } from '../helpers/homebridge'
 
 // ─── net module mock ──────────────────────────────────────────────────────────

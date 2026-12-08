@@ -1,5 +1,5 @@
 import type { PlatformAccessory, Service as HAPService, Characteristic as HAPCharacteristic, WithUUID } from 'homebridge'
-import type TuyaAccessory from '../protocol/TuyaAccessory'
+import type TuyaAccessory from '../protocol/TuyaAccessory.protocol'
 import type { DPSState, DPSValue, HAPContext, HomebridgeCallback, HSBColor } from '../types'
 
 export type HomeKitPowerServiceType = 'switch' | 'outlet' | 'lightbulb' | 'fan'

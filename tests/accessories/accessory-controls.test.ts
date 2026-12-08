@@ -3,16 +3,19 @@ import AirConditionerAccessory from '../../src/accessories/AirConditioner.access
 import AirPurifierAccessory from '../../src/accessories/AirPurifier.accessory'
 import ConvectorAccessory from '../../src/accessories/Convector.accessory'
 import CustomMultiOutletAccessory from '../../src/accessories/CustomMultiOutlet.accessory'
+import GarageDoorAccessory from '../../src/accessories/GarageDoor.accessory'
 import MultiOutletAccessory from '../../src/accessories/MultiOutlet.accessory'
 import RGBTWLightAccessory from '../../src/accessories/RGBTWLight.accessory'
+import RGBTWOutletAccessory from '../../src/accessories/RGBTWOutlet.accessory'
 import SimpleHeaterAccessory from '../../src/accessories/SimpleHeater.accessory'
 import SimpleDimmerAccessory from '../../src/accessories/SimpleDimmer.accessory'
+import SimpleDimmer2Accessory from '../../src/accessories/SimpleDimmer2.accessory'
 import SimpleFanAccessory from '../../src/accessories/SimpleFan.accessory'
 import SimpleFanLightAccessory from '../../src/accessories/SimpleFanLight.accessory'
 import TWLightAccessory from '../../src/accessories/TWLight.accessory'
-import { createMockCategories, createMockCharacteristic, createMockLogger, createMockPlatformAccessory, createMockService, createMockTuyaDevice } from '../helpers/homebridge'
+import { createMockCategories, createMockCharacteristic, createMockEnergyCharacteristics, createMockLogger, createMockPlatformAccessory, createMockService, createMockTuyaDevice } from '../helpers/homebridge'
 
-function createAccessory(AccessoryClass: any, type: string, state: Record<string, any>, contextOverrides = {}, characteristicOverrides = {}) {
+function createAccessory(AccessoryClass: any, type: string, state: Record<string, any>, contextOverrides = {}, characteristicOverrides = {}, serviceOverrides = {}) {
   const device = createMockTuyaDevice({ name: 'Test Device', type, ...contextOverrides } as any)
   device.state = state
 
@@ -22,8 +25,9 @@ function createAccessory(AccessoryClass: any, type: string, state: Record<string
     api: {
       hap: {
         Characteristic: { ...createMockCharacteristic(), ...characteristicOverrides },
-        Service: createMockService(),
+        Service: { ...createMockService(), ...serviceOverrides },
         Categories: createMockCategories(),
+        EnergyCharacteristics: createMockEnergyCharacteristics(),
       },
     },
     registerPlatformAccessories: vi.fn(),
@@ -37,6 +41,56 @@ function createAccessory(AccessoryClass: any, type: string, state: Record<string
 }
 
 describe('accessory controls', () => {
+  it('maps generic garage door states and sends target commands through the configured action DP', async () => {
+    const characteristicOverrides = {
+      CurrentDoorState: { OPEN: 0, CLOSED: 1, OPENING: 2, CLOSING: 3, STOPPED: 4 },
+      TargetDoorState: { OPEN: 0, CLOSED: 1 },
+    }
+    const serviceOverrides = { GarageDoorOpener: { UUID: 'garage-door-opener-uuid' } }
+    const { instance: door, device, accessory, platform } = createAccessory(GarageDoorAccessory, 'garagedoor', { '2': true }, { manufacturer: '' }, characteristicOverrides, serviceOverrides)
+    const service = accessory.getService(platform.api.hap.Service.GarageDoorOpener)
+    const current = service.getCharacteristic(platform.api.hap.Characteristic.CurrentDoorState)
+    const target = service.getCharacteristic(platform.api.hap.Characteristic.TargetDoorState)
+
+    expect(current.value).toBe(characteristicOverrides.CurrentDoorState.OPEN)
+    expect(target.value).toBe(characteristicOverrides.TargetDoorState.OPEN)
+
+    device.state = { '2': false }
+    device.emit('change', { '2': false }, device.state)
+    expect(current.value).toBe(characteristicOverrides.CurrentDoorState.CLOSED)
+    expect(target.value).toBe(characteristicOverrides.TargetDoorState.CLOSED)
+
+    device.connected = true
+    const callback = vi.fn()
+    door.setTargetDoorState(characteristicOverrides.TargetDoorState.OPEN, callback)
+    expect(device.update).toHaveBeenCalledWith({ '1': true })
+    expect(callback).toHaveBeenCalledWith(null)
+
+    const observedState = await new Promise<number>((resolve, reject) => door.getCurrentDoorState((error, value) => (error ? reject(error) : resolve(value as number))))
+    expect(observedState).toBe(characteristicOverrides.CurrentDoorState.CLOSED)
+  })
+
+  it('maps Kogan garage door text states and sends string commands', () => {
+    const characteristicOverrides = {
+      CurrentDoorState: { OPEN: 0, CLOSED: 1, OPENING: 2, CLOSING: 3, STOPPED: 4 },
+      TargetDoorState: { OPEN: 0, CLOSED: 1 },
+    }
+    const serviceOverrides = { GarageDoorOpener: { UUID: 'garage-door-opener-uuid' } }
+    const { instance: door, device, accessory, platform } = createAccessory(GarageDoorAccessory, 'garagedoor', { '102': 'openning' }, { manufacturer: 'kogan' }, characteristicOverrides, serviceOverrides)
+    const service = accessory.getService(platform.api.hap.Service.GarageDoorOpener)
+
+    expect(door.dpAction).toBe('101')
+    expect(door.dpStatus).toBe('102')
+    expect(service.getCharacteristic(platform.api.hap.Characteristic.CurrentDoorState).value).toBe(characteristicOverrides.CurrentDoorState.OPENING)
+    expect(service.getCharacteristic(platform.api.hap.Characteristic.TargetDoorState).value).toBe(characteristicOverrides.TargetDoorState.OPEN)
+
+    device.connected = true
+    door.setTargetDoorState(characteristicOverrides.TargetDoorState.CLOSED, vi.fn())
+    expect(device.update).toHaveBeenCalledWith({ '101': 'close' })
+    expect(door._getCurrentDoorState('closing')).toBe(characteristicOverrides.CurrentDoorState.CLOSING)
+    expect(door._getTargetDoorState('closed')).toBe(characteristicOverrides.TargetDoorState.CLOSED)
+  })
+
   it('maps fan state and speed, and writes the configured string DPs', async () => {
     const { instance: fan, device, accessory, platform } = createAccessory(SimpleFanAccessory, 'fan', { '1': false, '3': '2' })
     const service = accessory.getService(platform.api.hap.Service.Fan)
@@ -81,6 +135,26 @@ describe('accessory controls', () => {
     const callback = vi.fn()
     dimmer.setBrightness(50, callback)
     expect(device.update).toHaveBeenCalledWith({ '2': dimmer.convertBrightnessFromHomeKitToTuya(50) })
+    expect(callback).toHaveBeenCalledWith(null)
+  })
+
+  it('covers the legacy dimmer power and brightness mapping', () => {
+    const { instance: dimmer, device, accessory, platform } = createAccessory(SimpleDimmer2Accessory, 'simpledimmer2', { '1': true, '3': 127 })
+    const service = accessory.getService(platform.api.hap.Service.Lightbulb)
+    const power = service.getCharacteristic(platform.api.hap.Characteristic.On)
+    const brightness = service.getCharacteristic(platform.api.hap.Characteristic.Brightness)
+
+    expect(power.value).toBe(true)
+    expect(brightness.value).toBe(dimmer.convertBrightnessFromTuyaToHomeKit(127))
+    device.state = { '1': false, '3': 180 }
+    device.emit('change', device.state, device.state)
+    expect(power.value).toBe(false)
+    expect(brightness.value).toBe(dimmer.convertBrightnessFromTuyaToHomeKit(180))
+
+    device.connected = true
+    const callback = vi.fn()
+    dimmer.setBrightness(60, callback)
+    expect(device.update).toHaveBeenCalledWith({ '3': dimmer.convertBrightnessFromHomeKitToTuya(60) })
     expect(callback).toHaveBeenCalledWith(null)
   })
 
@@ -383,5 +457,47 @@ describe('accessory controls', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('maps RGB outlet and light services, energy data, and white-mode controls', () => {
+    const state = { '1': true, '2': 'white', '3': 200, '4': 150, '5': 'ff00000000ffff', '6': 230, '7': 1500, '8': 450, '101': false }
+    const { instance: outlet, device, accessory, platform } = createAccessory(RGBTWOutletAccessory, 'rgbtwoutlet', state, { voltsId: 6, voltsDivisor: 10, ampsId: 7, ampsDivisor: 1000, wattsId: 8, wattsDivisor: 10 })
+    const characteristic = platform.api.hap.Characteristic
+    const outletService = accessory.getServiceByUUIDAndSubType(platform.api.hap.Service.Outlet, 'outlet')
+    const lightService = accessory.getServiceByUUIDAndSubType(platform.api.hap.Service.Lightbulb, 'lightbulb')
+    const brightness = lightService.getCharacteristic(characteristic.Brightness)
+    const colorTemperature = lightService.getCharacteristic(characteristic.ColorTemperature)
+    const volts = outletService.getCharacteristic(platform.api.hap.EnergyCharacteristics.Volts)
+    const amps = outletService.getCharacteristic(platform.api.hap.EnergyCharacteristics.Amperes)
+    const watts = outletService.getCharacteristic(platform.api.hap.EnergyCharacteristics.Watts)
+
+    expect(outlet.colorFunction).toBe('HEXHSB')
+    expect(lightService.displayName).toBe('RGBTWLight - Test Device')
+    expect(outletService.displayName).toBe('Outlet - Test Device')
+    expect(lightService.getCharacteristic(characteristic.On).value).toBe(true)
+    expect(outletService.getCharacteristic(characteristic.On).value).toBe(false)
+    expect(brightness.value).toBe(outlet.convertBrightnessFromTuyaToHomeKit(200))
+    expect(colorTemperature.value).toBe(outlet.convertColorTemperatureFromTuyaToHomeKit(150))
+    expect(volts.value).toBe(23)
+    expect(amps.value).toBe(1.5)
+    expect(watts.value).toBe(45)
+
+    const updated = { ...state, '1': false, '3': 220, '4': 130, '6': 240, '7': 1700, '8': 500, '101': true }
+    device.state = updated
+    device.emit('change', updated, updated)
+    expect(lightService.getCharacteristic(characteristic.On).value).toBe(false)
+    expect(outletService.getCharacteristic(characteristic.On).value).toBe(true)
+    expect(brightness.value).toBe(outlet.convertBrightnessFromTuyaToHomeKit(220))
+    expect(colorTemperature.value).toBe(outlet.convertColorTemperatureFromTuyaToHomeKit(130))
+    expect(volts.value).toBe(24)
+    expect(amps.value).toBe(1.7)
+    expect(watts.value).toBe(50)
+
+    device.connected = true
+    const callback = vi.fn()
+    outlet.setBrightness(50, callback)
+    expect(device.update).toHaveBeenCalledWith({ '3': outlet.convertBrightnessFromHomeKitToTuya(50) })
+    outlet.setColorTemperature(0, callback)
+    expect(callback).toHaveBeenCalledWith(null, true)
   })
 })
