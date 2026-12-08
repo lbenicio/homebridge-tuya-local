@@ -59,7 +59,7 @@ Add to your Homebridge `config.json`:
 }
 ```
 
-> **Need your device credentials?** See the [Getting Local Keys](https://docs.lbenicio.io/homebridge-tuya-local/get-local-keys) guide.
+> **Need your device credentials?** See the [Getting Local Keys](docs/get-local-keys) guide.
 
 ## Matter
 
@@ -132,17 +132,17 @@ Tuya's cloud relies on remote servers. Any outage, policy change, or internet di
 
 > The `type` value is **case-insensitive**. `"SimpleLight"`, `"simplelight"`, and `"SIMPLELIGHT"` all work.
 
-Full per-device configuration details and DataPoint overrides are covered in the [Supported Device Types](https://docs.lbenicio.io/homebridge-tuya-local/device-types) docs.
+Full per-device configuration details and DataPoint overrides are covered in the [Supported Device Types](docs/device-types) docs.
 
 ## Documentation
 
-Full documentation is available at **[docs.lbenicio.io/homebridge-tuya-local](https://docs.lbenicio.io/homebridge-tuya-local/)**, including:
+Full documentation is available at **[homebridge-tuya-local/docs](docs/)**, including:
 
-- [Installation](https://docs.lbenicio.io/homebridge-tuya-local/installation)
-- [Getting Local Keys](https://docs.lbenicio.io/homebridge-tuya-local/get-local-keys)
-- [Configuration](https://docs.lbenicio.io/homebridge-tuya-local/configuration)
-- [Supported Device Types](https://docs.lbenicio.io/homebridge-tuya-local/device-types)
-- [Troubleshooting](https://docs.lbenicio.io/homebridge-tuya-local/troubleshooting)
+- [Installation](docs/installation)
+- [Getting Local Keys](docs/get-local-keys)
+- [Configuration](docs/configuration)
+- [Supported Device Types](docs/device-types)
+- [Troubleshooting](docs/troubleshooting)
 
 ## Contributing
 
