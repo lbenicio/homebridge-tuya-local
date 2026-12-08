@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import GatewayAccessory from '../src/accessories/Gateway.accessory'
-import InfraredHubAccessory, { cloudHexToBase64 } from '../src/accessories/InfraredHub.accessory'
-import WirelessSwitchAccessory from '../src/accessories/WirelessSwitch.accessory'
-import { createMockCategories, createMockCharacteristic, createMockLogger, createMockPlatformAccessory, createMockService, createMockTuyaDevice } from './helpers'
+import GatewayAccessory from '../../src/accessories/Gateway.accessory'
+import InfraredHubAccessory, { cloudHexToBase64 } from '../../src/accessories/InfraredHub.accessory'
+import WirelessSwitchAccessory from '../../src/accessories/WirelessSwitch.accessory'
+import { createMockCategories, createMockCharacteristic, createMockLogger, createMockPlatformAccessory, createMockService, createMockTuyaDevice } from '../helpers/homebridge'
 
 function createPlatform() {
   const Characteristic: any = {

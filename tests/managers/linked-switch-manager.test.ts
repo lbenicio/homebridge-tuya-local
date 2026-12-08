@@ -1,7 +1,7 @@
 import { EventEmitter } from 'events'
 import { describe, expect, it, vi } from 'vitest'
-import LinkedSwitchManager from '../src/LinkedSwitchManager'
-import type { DPSState } from '../src/types'
+import LinkedSwitchManager from '../../src/LinkedSwitchManager'
+import type { DPSState } from '../../src/types'
 
 function createDevice(id: string, name: string) {
   const device = new EventEmitter() as any

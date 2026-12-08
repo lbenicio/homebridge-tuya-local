@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import BaseAccessory from '../src/accessories/Base.accessory'
-import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockCharacteristic, createMockService, createMockCategories } from './helpers'
+import BaseAccessory from '../../src/accessories/Base.accessory'
+import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockCharacteristic, createMockService, createMockCategories } from '../helpers/homebridge'
 
 function createBaseAccessory(deviceOverrides = {}) {
   const device = createMockTuyaDevice(deviceOverrides)

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import crypto from 'crypto'
-import discovery from '../src/protocol/TuyaDiscovery'
-import { createMockLogger } from './helpers'
+import discovery from '../../src/protocol/TuyaDiscovery'
+import { createMockLogger } from '../helpers/homebridge'
 
 const UDP_KEY = Buffer.from('6c1ec8e2bb9bb59ab50b0daf649b410a', 'hex')
 

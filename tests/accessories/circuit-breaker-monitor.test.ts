@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import CircuitBreakerMonitorAccessory from '../src/accessories/CircuitBreakerMonitor.accessory'
-import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockService, createMockCategories, createMockCharacteristic } from './helpers'
+import CircuitBreakerMonitorAccessory from '../../src/accessories/CircuitBreakerMonitor.accessory'
+import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockService, createMockCategories, createMockCharacteristic } from '../helpers/homebridge'
 
 function createCircuitBreaker(contextOverrides = {}) {
   const device = createMockTuyaDevice({

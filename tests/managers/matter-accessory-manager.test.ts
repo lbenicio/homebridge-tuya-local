@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import MatterAccessoryManager from '../src/MatterAccessoryManager'
+import MatterAccessoryManager from '../../src/MatterAccessoryManager'
 
 function createDevice(type: string, state: Record<string, unknown> = { '1': false }) {
   const device = new EventEmitter() as EventEmitter & {

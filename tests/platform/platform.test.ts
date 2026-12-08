@@ -138,7 +138,7 @@ describe('Platform Registration', () => {
       }),
     }
 
-    const mod = await import('../src/index')
+    const mod = await import('../../src/index')
     registerFn = (mod.default || mod) as any
     // index.ts uses module.exports = function, so the default export is the function
   })
@@ -312,7 +312,7 @@ describe('CLASS_DEF completeness', () => {
     vi.resetModules()
 
     // Import the accessories index to get all classes and verify mappings
-    const accessories = await import('../src/accessories/index')
+    const accessories = await import('../../src/accessories/index')
     // We can't easily get CLASS_DEF from index.ts since it's inside module.exports callback,
     // but we can verify all expected accessory classes are exported
     CLASS_DEF = accessories

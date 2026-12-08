@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import SimpleLightAccessory from '../src/accessories/SimpleLight.accessory'
-import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockCharacteristic, createMockService, createMockCategories } from './helpers'
+import SimpleLightAccessory from '../../src/accessories/SimpleLight.accessory'
+import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockCharacteristic, createMockService, createMockCategories } from '../helpers/homebridge'
 
 function createSimpleLight(contextOverrides = {}) {
   const device = createMockTuyaDevice({

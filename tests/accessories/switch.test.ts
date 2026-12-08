@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import SwitchAccessory from '../src/accessories/Switch.accessory'
-import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockCharacteristic, createMockService, createMockCategories } from './helpers'
+import SwitchAccessory from '../../src/accessories/Switch.accessory'
+import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockCharacteristic, createMockService, createMockCategories } from '../helpers/homebridge'
 
 function createSwitch(contextOverrides = {}) {
   const device = createMockTuyaDevice({

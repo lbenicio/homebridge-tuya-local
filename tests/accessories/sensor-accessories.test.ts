@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import ContactSensorAccessory from '../src/accessories/ContactSensor.accessory'
-import TemperatureHumiditySensorAccessory from '../src/accessories/TemperatureHumiditySensor.accessory'
-import { createMockCategories, createMockCharacteristic, createMockLogger, createMockPlatformAccessory, createMockService, createMockTuyaDevice } from './helpers'
+import ContactSensorAccessory from '../../src/accessories/ContactSensor.accessory'
+import TemperatureHumiditySensorAccessory from '../../src/accessories/TemperatureHumiditySensor.accessory'
+import { createMockCategories, createMockCharacteristic, createMockLogger, createMockPlatformAccessory, createMockService, createMockTuyaDevice } from '../helpers/homebridge'
 
 function createPlatform() {
   const Characteristic: any = {

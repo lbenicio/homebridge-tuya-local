@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import DehumidifierAccessory from '../src/accessories/Dehumidifier.accessory'
-import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockCharacteristic, createMockService, createMockCategories } from './helpers'
+import DehumidifierAccessory from '../../src/accessories/Dehumidifier.accessory'
+import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockCharacteristic, createMockService, createMockCategories } from '../helpers/homebridge'
 
 function createDehumidifier(contextOverrides = {}) {
   const device = createMockTuyaDevice({

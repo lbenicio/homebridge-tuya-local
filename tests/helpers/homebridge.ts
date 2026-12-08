@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events'
-import type { DPSState, TuyaDeviceContext } from '../src/types'
+import type { DPSState, TuyaDeviceContext } from '../../src/types'
 
 /**
  * Minimal mock logger matching the Homebridge Logger interface.

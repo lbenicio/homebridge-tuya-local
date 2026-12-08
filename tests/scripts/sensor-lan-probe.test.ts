@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 
-const { crc32, encodeRequest, decodeResponse, FrameReader, readOptions } = require('../tools/sensor-lan-probe.cjs')
+const { crc32, encodeRequest, decodeResponse, FrameReader, readOptions } = require('../../scripts/sensor-lan-probe.cjs')
 const localKey = 'testlocalkey0001'
 
 function response(command: number, value?: object): Buffer {

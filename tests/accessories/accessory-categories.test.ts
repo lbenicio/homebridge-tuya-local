@@ -25,7 +25,7 @@ import {
   TWLightAccessory,
   TemperatureHumiditySensorAccessory,
   ValveAccessory,
-} from '../src/accessories'
+} from '../../src/accessories'
 
 const Categories = {
   AIR_CONDITIONER: 1,

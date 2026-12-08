@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const accessoryInstances: any[] = []
 
-vi.mock('../src/protocol/TuyaAccessory', () => ({
+vi.mock('../../src/protocol/TuyaAccessory', () => ({
   default: class MockTuyaAccessory {
     context: any
     _connect = vi.fn()
@@ -19,7 +19,7 @@ vi.mock('../src/protocol/TuyaAccessory', () => ({
 const discoveryOn = vi.fn()
 const discoveryStart = vi.fn(() => ({ on: discoveryOn }))
 
-vi.mock('../src/protocol/TuyaDiscovery', () => ({
+vi.mock('../../src/protocol/TuyaDiscovery', () => ({
   default: { start: (...args: any[]) => discoveryStart(...(args as [])) },
 }))
 
@@ -82,7 +82,7 @@ describe('discoverDevices', () => {
       }),
     }
 
-    const mod = await import('../src/index')
+    const mod = await import('../../src/index')
     registerFn = (mod.default || mod) as any
     registerFn(mockHomebridge)
   })

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import EnergyCharacteristicsFactory from '../src/accessories/EnergyCharacteristics'
+import EnergyCharacteristicsFactory from '../../src/accessories/EnergyCharacteristics'
 
 class MockCharacteristic {
   static Formats = { FLOAT: 'float' }

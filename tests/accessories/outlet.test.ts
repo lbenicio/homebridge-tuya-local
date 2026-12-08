@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import OutletAccessory from '../src/accessories/Outlet.accessory'
-import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockCharacteristic, createMockService, createMockCategories, createMockEnergyCharacteristics } from './helpers'
+import OutletAccessory from '../../src/accessories/Outlet.accessory'
+import { createMockLogger, createMockTuyaDevice, createMockPlatformAccessory, createMockCharacteristic, createMockService, createMockCategories, createMockEnergyCharacteristics } from '../helpers/homebridge'
 
 function createOutlet(contextOverrides = {}) {
   const device = createMockTuyaDevice({
