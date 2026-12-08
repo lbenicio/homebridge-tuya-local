@@ -16,7 +16,7 @@ npm install
 
 ```bash
 npm run build:tsc   # Compile TypeScript to dist/
-npm run dev     # Watch mode (rebuilds on file changes)
+npm run start:dev   # Watch mode (rebuilds on file changes)
 ```
 
 ### Code Quality
@@ -24,10 +24,10 @@ npm run dev     # Watch mode (rebuilds on file changes)
 Before committing, ensure your code passes all checks:
 
 ```bash
-npm run fmt:lint             # ESLint (must pass)
-npm run validate:format     # Prettier formatting check
-npm run format           # Auto-format code
-npm run test:unit             # Run all unit tests (must pass)
+npm run validate:lint      # ESLint check
+npm run validate:format    # Prettier formatting check
+npm run fmt:format         # Auto-format code
+npm run test:unit          # Run all unit tests
 ```
 
 **Before opening a pull request:**
@@ -40,22 +40,22 @@ npm run test:unit             # Run all unit tests (must pass)
 This project uses **Vitest** for unit testing. Tests are located in `tests/` and run against the TypeScript source directly.
 
 ```bash
-npm test                 # Run all tests
-npm run test:unit:watch       # Run tests in watch mode
+npm run test:unit    # Run all tests
+npm run test:watch   # Run tests in watch mode
 ```
 
 **Testing guidelines:**
 
 - Add tests for new device types and accessory logic
-- Mock HAP services/characteristics using the helpers in `tests/helpers.ts`
+- Mock HAP services/characteristics using `tests/helpers/homebridge.ts`
 - Target 80%+ code coverage for new features
 - Tests run in CI on Node 26 with npm 11.20.0
 
 ### Dependency Updates
 
 ```bash
-npm run deps:check   # List available updates
-npm run deps:update  # Update within existing major versions
+npm run validate:deps   # List available updates
+npm run deps:update     # Apply dependency updates
 ```
 
 Review major upgrades separately. For example, TypeScript 7 is not yet in the supported peer range of the current `typescript-eslint` release, so this project stays on TypeScript 6 until that toolchain supports it.
@@ -79,7 +79,7 @@ Review major upgrades separately. For example, TypeScript 7 is not yet in the su
    - Test in Homebridge Config UI X to ensure fields appear correctly
 
 4. **Document the device:**
-   - Add to the device table in `docs/introduction.md`
+   - Add to the device table in `docs/README.md`
    - Add detailed configuration section in `docs/device-types.md` with:
      - Description and use case
      - Example JSON5 configuration
@@ -87,9 +87,9 @@ Review major upgrades separately. For example, TypeScript 7 is not yet in the su
      - Any special notes or warnings
 
 5. **Add unit tests:**
-   - Create a test file in `tests/{DeviceName}.test.ts`
+   - Create a test file in `tests/accessories/{device-name}.test.ts` using kebab-case
    - Test service registration, characteristic binding, DP updates, and state changes
-   - Use the mock helpers in `tests/helpers.ts`
+   - Use the mock helpers in `tests/helpers/homebridge.ts`
 
 6. **Verify the build:**
    ```bash
@@ -98,7 +98,7 @@ Review major upgrades separately. For example, TypeScript 7 is not yet in the su
 
 ## Commit Message Format
 
-This project uses **Conventional Commits** to trigger automatic releases and changelog generation. Commits **must** follow this format:
+This project uses **Conventional Commits** for readable history. Commit messages do not trigger releases; maintainers start releases manually with the GitHub Actions **Release** workflow.
 
 ```
 <type>(<scope>): <subject>
@@ -178,22 +178,11 @@ BREAKING CHANGE: dpPower now requires string instead of number
 
 ## Documentation
 
-Documentation is built with **VitePress** and deployed to GitHub Pages automatically on release.
-
-### Local Docs Development
-
-```bash
-npm run docs:dev      # Start dev server (localhost:5173)
-npm run docs:build    # Build static site to docs/.vitepress/dist/
-npm run docs:preview  # Preview built docs
-```
-
-### Documentation Structure
+User and contributor documentation is maintained as Markdown in `docs/` and linked from the repository README.
 
 ```
 docs/
-  index.md               # Home page (hero + features)
-  introduction.md        # Overview + device type table
+  README.md              # Overview + device type table
   installation.md        # Installation instructions
   get-local-keys.md      # How to extract Tuya local keys
   configuration.md       # Basic configuration guide

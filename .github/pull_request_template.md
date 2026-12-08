@@ -18,7 +18,7 @@ List commands you ran and results:
 - [ ] `npm run validate:format`
 - [ ] `npm test`
 - [ ] `npm run build:tsc`
-- [ ] `npm run docs:build` (if docs changed)
+- [ ] Review Markdown content and links (if docs changed)
 
 ## Documentation
 

@@ -19,10 +19,9 @@ npm run fmt:lint
 npm run validate:format
 npm run test:unit
 npm run build:tsc
-npm run docs:build
 ```
 
-Use `npm run deps:check` to review available dependency updates. `npm run deps:update` applies updates within the current major versions; review major upgrades separately for compatibility.
+Use `npm run validate:deps` to review available dependency updates. Review major upgrades separately for compatibility.
 
 Notes:
 
@@ -69,4 +68,4 @@ Before committing or pushing, run:
 npm run validate:quality
 ```
 
-The local Git hooks are expected to enforce the same gate automatically. Commits must not proceed unless tests, linting, formatting, and type checks all pass.
+Git hooks are not installed. Run the quality gate locally; CI checks pull requests before they merge.
