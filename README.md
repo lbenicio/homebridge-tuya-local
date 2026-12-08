@@ -15,10 +15,6 @@
 - [Matter](#matter)
 - [Features](#features)
 - [Supported Devices](#supported-devices)
-- [Documentation](#documentation)
-- [Contributing](#contributing)
-- [Security](#security)
-- [License](#license)
 
 ## Quick Start
 
@@ -120,27 +116,3 @@ The existing HomeKit bridge remains available, and device UUIDs are kept stable 
 > The `type` value is **case-insensitive**. `"SimpleLight"`, `"simplelight"`, and `"SIMPLELIGHT"` all work.
 
 Full per-device configuration details and DataPoint overrides are covered in the [Supported Device Types](docs/device-types) docs.
-
-## Documentation
-
-Full documentation is available at **[homebridge-tuya-local/docs](docs/)**, including:
-
-- [Installation](docs/installation)
-- [Getting Local Keys](docs/get-local-keys)
-- [Configuration](docs/configuration)
-- [Supported Device Types](docs/device-types)
-- [Troubleshooting](docs/troubleshooting)
-
-## Contributing
-
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding standards, and pull request guidelines.
-
-## Security
-
-UDP discovery is unauthenticated, and Tuya protocol versions 3.1 and 3.3 do not authenticate status-frame integrity. Keep Homebridge and Tuya devices on a trusted LAN. Where supported, configure a fixed IP and protocol version 3.4 or 3.5 for authenticated frame handling.
-
-For security vulnerabilities, please see [SECURITY.md](SECURITY.md) for responsible disclosure procedures.
-
-## License
-
-[GPLv3](LICENSE.txt)
