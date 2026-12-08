@@ -11,19 +11,14 @@
 
 ## Table of Contents
 
-- [Homebridge Tuya Local Platform](#homebridge-tuya-local)
-  - [Table of Contents](#table-of-contents)
-  - [Quick Start](#quick-start)
-  - [Why Local Control?](#why-local-control)
-  - [Matter](#matter)
-  - [Features](#features)
-  - [Supported Devices](#supported-devices)
-  - [Documentation](#documentation)
-  - [Contributing](#contributing)
-  - [Contributors](#contributors)
-  - [Security](#security)
-  - [Support this project](#support-this-project)
-  - [License](#license)
+- [Quick Start](#quick-start)
+- [Matter](#matter)
+- [Features](#features)
+- [Supported Devices](#supported-devices)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
 
 ## Quick Start
 
@@ -77,14 +72,6 @@ from Matter.
 Homebridge's Matter implementation is community-provided and is not CSA-certified; controllers may show an uncertified-device warning during pairing. See the [Homebridge Matter documentation](https://github.com/homebridge/homebridge#matter-support).
 
 The existing HomeKit bridge remains available, and device UUIDs are kept stable when switching the package name.
-
-## Why Local Control?
-
-Tuya's cloud relies on remote servers. Any outage, policy change, or internet disruption can leave your automations unresponsive. This plugin talks directly to your devices over your LAN using the Tuya protocol (v3.1, v3.3, v3.4, v3.5):
-
-- **Works offline:** your smart home keeps working even when the internet is down
-- **Instant response:** no round-trip to the cloud; commands execute in milliseconds
-- **No subscription:** zero dependency on Tuya's infrastructure or account
 
 ## Features
 
