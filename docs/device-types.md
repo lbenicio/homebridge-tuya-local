@@ -25,6 +25,7 @@ If you are looking for verified configurations for your specific device, see the
 | Oil Diffuser                         |      `OilDiffuser`      | Essential oil diffuser with humidifier and RGB light ([details](#oil-diffusers))                        |
 | Smart Plug                           |        `Outlet`         | Smart plugs that turn on and off ([details](#outlets))                                                  |
 | Smart Plug w/ White and Color Lights |      `RGBTWOutlet`      | Smart plugs with controllable RGBTW LEDs ([details](#outlets-with-white-and-color-lights))              |
+| RGB Light / LED Strip                |       `RGBLight`        | RGB-only lights with color and brightness control ([details](#rgb-lights-and-led-strips))                |
 | White and Color Light Bulb           |      `RGBTWLight`       | Colored bulbs with tunable white and dimming ([details](#white-and-color-light-bulbs))                  |
 | Simple Blinds                        |     `SimpleBlinds`      | Smart blinds and smart switches that control blinds ([details](#simple-blinds))                         |
 | Simple Dimmer                        |     `SimpleDimmer`      | Dimmer switches with power control ([details](#simple-dimmers))                                         |
@@ -119,6 +120,28 @@ These are light bulbs that let you control the brightness and tune the bulb's li
   maxWhiteColor: 400,
 }
 ```
+
+### RGB Lights and LED Strips
+
+Use `RGBLight` for RGB-only strips or pool lights. The HomeKit brightness control updates the V component of the color datapoint; it does not use a separate brightness datapoint. The plugin detects the initial LAN color format and supports both packed H/S/V and JSON H/S/V values.
+
+```json5
+{
+  name: 'Pool Light',
+  type: 'RGBLight',
+  id: 'xxxxxxxxxxxxxxxxxxxx',
+  key: 'REPLACE_WITH_LOCAL_KEY',
+
+  /* Tuya standard strip-light datapoints are used by default. */
+  dpPower: 20,
+  dpMode: 21,
+  dpColor: 24,
+  cmdColor: 'colour',
+  rgbColorFormat: 'HSB',
+}
+```
+
+The defaults are DP 20 for power, DP 21 for mode, and DP 24 for color. Set a DP override only if the device reports a different mapping. `rgbColorFormat` is normally detected from the first LAN status; use `HSB` or `JSON` only to override it. The accessory exposes on/off, brightness, hue, and saturation in HomeKit; scene and music modes remain device-side features. Matter exposure currently provides on/off control only.
 
 ### White and Color Light Bulbs
 

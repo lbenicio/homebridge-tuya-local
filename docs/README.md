@@ -7,7 +7,7 @@ Control Tuya-based smart devices locally over LAN through Apple HomeKit.
 ## Features
 
 - **Local LAN control** — no Tuya cloud needed after initial key extraction
-- **Wide device support** — 29 device type handlers covering most Tuya-based products
+- **Wide device support** — 30 device type handlers covering most Tuya-based products
 - **Apple HomeKit integration** — full support via Homebridge
 - **Adaptive Lighting** — supported on compatible light accessories
 - **Energy monitoring** — power, voltage, and current readings on supported outlets
@@ -34,6 +34,7 @@ Control Tuya-based smart devices locally over LAN through Apple HomeKit.
 | `MultiOutlet`           | Outlet             | Multi-outlet with debounced power switching               |
 | `OilDiffuser`           | Humidifier + Light | Oil diffuser with humidifier and RGB light                |
 | `Outlet`                | Outlet             | Single outlet with optional energy monitoring             |
+| `RGBLight`              | Light              | RGB color light or LED strip with brightness and color controls |
 | `RGBTWLight`            | Light              | Full RGB + tunable white with adaptive lighting           |
 | `RGBTWOutlet`           | Outlet + Light     | Outlet combined with RGBTW light                          |
 | `SimpleBlinds`          | Window Covering    | Time-based blind position tracking                        |

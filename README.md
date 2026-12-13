@@ -72,7 +72,7 @@ The existing HomeKit bridge remains available, and device UUIDs are kept stable 
 ## Features
 
 - **Local LAN Control:** Communicates directly with devices; no cloud, no internet dependency
-- **29 Device Types:** Outlets, lights, dimmers, fans, sensors, climate control, IR/RF hubs, and more
+- **30 Device Types:** Outlets, lights, dimmers, fans, sensors, climate control, IR/RF hubs, and more
 - **Adaptive Lighting:** HomeKit Adaptive Lighting on compatible tunable white and RGBTW accessories
 - **Energy Monitoring:** Real-time voltage, current, and power readings on supported devices
 - **Automatic Discovery:** UDP broadcast discovery finds devices on your local network automatically
@@ -100,6 +100,7 @@ The existing HomeKit bridge remains available, and device UUIDs are kept stable 
 | Oil Diffuser                          |        `OilDiffuser`        |
 | Smart Plug                            |          `Outlet`           |
 | Smart Plug w/ Color Lights            |        `RGBTWOutlet`        |
+| RGB Light / LED Strip                 |         `RGBLight`          |
 | White and Color Light Bulb            |        `RGBTWLight`         |
 | Simple Blinds                         |       `SimpleBlinds`        |
 | Simple Dimmer                         |       `SimpleDimmer`        |

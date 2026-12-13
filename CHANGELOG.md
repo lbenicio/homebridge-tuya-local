@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added an RGB-only light accessory for Tuya LED strips and pool lights with packed H/S/V or JSON color datapoints.
+- Added Matter on/off exposure for the RGB-only light accessory.
+
 ### Changed
 
 - Replaced semantic-release with a manually dispatched GitHub release workflow that uses `CHANGELOG.md` for release notes.

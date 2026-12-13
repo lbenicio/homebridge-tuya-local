@@ -1,6 +1,7 @@
 export { default as OutletAccessory } from './Outlet.accessory'
 export { default as SimpleLightAccessory } from './SimpleLight.accessory'
 export { default as RGBTWLightAccessory } from './RGBTWLight.accessory'
+export { default as RGBLightAccessory } from './RGBLight.accessory'
 export { default as RGBTWOutletAccessory } from './RGBTWOutlet.accessory'
 export { default as TWLightAccessory } from './TWLight.accessory'
 export { default as MultiOutletAccessory } from './MultiOutlet.accessory'

@@ -80,6 +80,10 @@
                   "enum": ["RGBTWLight"]
                 },
                 {
+                  "title": "RGB Light / LED Strip",
+                  "enum": ["RGBLight"]
+                },
+                {
                   "title": "Smart Power Strip",
                   "enum": ["MultiOutlet"]
                 },
@@ -395,8 +399,9 @@
             "dpPower": {
               "type": "integer",
               "placeholder": "1",
+              "description": "Power data point. RGBLight defaults to 20; other light types usually default to 1.",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Outlet', 'TWLight', 'RGBTWLight', 'SimpleDimmer','RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Outlet', 'TWLight', 'RGBTWLight', 'RGBLight', 'SimpleDimmer','RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
               }
             },
             "dpBrightness": {
@@ -429,15 +434,25 @@
             "dpMode": {
               "type": "integer",
               "placeholder": "2",
+              "description": "Mode data point. RGBLight defaults to 21; RGBTWLight defaults to 2.",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWLight', 'RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWLight', 'RGBTWOutlet', 'RGBLight'].includes(model.devices[arrayIndices].type);"
               }
             },
             "dpColor": {
               "type": "integer",
               "placeholder": "5",
+              "description": "Color data point. RGBLight defaults to 24; RGBTW types usually default to 5.",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWLight','RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWLight','RGBTWOutlet','RGBLight'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "cmdColor": {
+              "type": "string",
+              "placeholder": "colour",
+              "description": "Color mode enum value used by the device.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && model.devices[arrayIndices].type === 'RGBLight';"
               }
             },
             "colorFunction": {
@@ -445,6 +460,14 @@
               "placeholder": "HEXHSB",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWLight','RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "rgbColorFormat": {
+              "type": "string",
+              "placeholder": "HSB",
+              "description": "RGBLight color payload format: HSB (12-character hex) or JSON. It is detected automatically from the first LAN state unless overridden.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && model.devices[arrayIndices].type === 'RGBLight';"
               }
             },
             "scaleBrightness": {

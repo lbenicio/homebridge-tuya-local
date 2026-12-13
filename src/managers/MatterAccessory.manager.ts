@@ -49,7 +49,7 @@ type MatterRecord = {
   retryTimer?: ReturnType<typeof setTimeout>
 }
 
-const POWER_TYPES = new Set(['outlet', 'rgbtwoutlet', 'simplelight', 'rgbtwlight', 'twlight'])
+const POWER_TYPES = new Set(['outlet', 'rgbtwoutlet', 'simplelight', 'rgbtwlight', 'rgblight', 'twlight'])
 const OUTLET_TYPES = new Set(['outlet', 'rgbtwoutlet'])
 const SENSOR_TYPES = new Set(['temperaturehumiditysensor', 'temperaturehumidity', 'thermometer'])
 const CONTACT_TYPES = new Set(['contactsensor', 'doorsensor'])
@@ -601,7 +601,8 @@ export default class MatterAccessoryManager {
 
   private getPowerDp(context: TuyaDeviceConfig, type = ''): string {
     if (context.dpPower || context.dp) return this.getDp(context.dpPower || context.dp, '1')
-    return type === 'rgbtwoutlet' ? '101' : '1'
+    if (type === 'rgbtwoutlet') return '101'
+    return type === 'rgblight' ? '20' : '1'
   }
 
   private getDp(value: unknown, fallback: string): string {
