@@ -12,6 +12,12 @@
         "title": "Platform Name",
         "default": "TuyaLocalPlatform"
       },
+      "hideMatterDuplicatesInUi": {
+        "type": "boolean",
+        "title": "Hide Matter duplicates in Homebridge UI",
+        "description": "When HomeKit and Matter are both enabled, add this child bridge to Config UI X's Matter instance blacklist. This changes the Config UI X platform settings and hides Matter rows from the UI only; Matter controllers keep access.",
+        "default": false
+      },
       "linkedSwitchGroups": {
         "type": "array",
         "title": "Linked Switch Groups",

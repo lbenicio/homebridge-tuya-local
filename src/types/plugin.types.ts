@@ -77,6 +77,8 @@ export interface TuyaDeviceContext extends TuyaDeviceConfig {
 export interface TuyaPlatformConfig {
   platform: string
   name?: string
+  hideMatterDuplicatesInUi?: boolean
+  _bridge?: { username?: string }
   devices: TuyaDeviceConfig[]
   linkedSwitchGroups?: LinkedSwitchGroup[]
 }

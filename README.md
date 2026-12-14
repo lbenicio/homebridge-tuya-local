@@ -65,6 +65,13 @@ from their original accessories. Set `hideFromHome: true` to keep a device conne
 Apple Home and Matter. Use `hideFromMatter: true` to keep it in Apple Home while omitting it
 from Matter.
 
+When both HomeKit and Matter are enabled, Homebridge UI lists their protocol entries separately.
+Set `hideMatterDuplicatesInUi: true` in the platform config to hide this bridge's Matter rows in
+Config UI X while keeping Matter active. The plugin adds the bridge username to Config UI X's
+**Accessory Control > Instance Blacklist** setting. The filter affects the UI only; Matter
+accessories remain registered and available to controllers. Restart Homebridge after enabling
+the option so Config UI X loads the updated setting.
+
 Homebridge's Matter implementation is community-provided and is not CSA-certified; controllers may show an uncertified-device warning during pairing. See the [Homebridge Matter documentation](https://github.com/homebridge/homebridge#matter-support).
 
 The existing HomeKit bridge remains available, and device UUIDs are kept stable when switching the package name.

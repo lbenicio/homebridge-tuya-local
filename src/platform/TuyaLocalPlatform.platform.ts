@@ -4,6 +4,7 @@ import TuyaAccessory from '../protocol/TuyaAccessory.protocol'
 import TuyaDiscovery from '../protocol/TuyaDiscovery.protocol'
 import MatterAccessoryManager from '../managers/MatterAccessory.manager'
 import LinkedSwitchManager, { createSameNameOnOffGroups } from '../managers/LinkedSwitch.manager'
+import { synchronizeHomebridgeUiMatterFilter } from './HomebridgeUi.config'
 import { getHomebridgeUiHiddenSerials, getHomebridgeUiLayoutPath, readHomebridgeUiAccessoryRecords, readHomebridgeUiHiddenSerials } from './HomebridgeUi.layout'
 
 import {
@@ -148,6 +149,27 @@ class TuyaLocalPlatform {
     this.cachedAccessories = new Map()
     this.deviceInstances = new Map()
     this.matterManager = new MatterAccessoryManager(this.api, this.log)
+
+    const hapEnabled = typeof this.api.isHapEnabled !== 'function' || this.api.isHapEnabled()
+    const hasBothProtocols = Boolean(this.api.matter && hapEnabled)
+    const hideMatterRows = Boolean(this.config?.hideMatterDuplicatesInUi && hasBothProtocols)
+    try {
+      const result = synchronizeHomebridgeUiMatterFilter(this.api, this.config?._bridge?.username, hideMatterRows, this.config?.name)
+      if (result === 'added') {
+        this.log.info('Added this child bridge to Config UI X’s Matter row filter. Restart Homebridge to load the updated UI setting; Matter remains available to controllers.')
+      } else if (result === 'removed') {
+        this.log.info('Removed this child bridge from Config UI X’s Matter row filter. Restart Homebridge once to show its Matter rows in the UI again.')
+      } else if (hideMatterRows && result === 'unchanged') {
+        this.log.info('Config UI X is set to hide this bridge’s Matter accessory rows. Matter remains available to controllers.')
+      } else if (hasBothProtocols && !hideMatterRows) {
+        this.log.info('Homebridge UI lists HomeKit and Matter rows separately. Enable hideMatterDuplicatesInUi to hide the Matter rows in Config UI X while keeping Matter enabled.')
+      } else if (hideMatterRows && result.startsWith('unavailable-')) {
+        this.log.warn('Could not update Config UI X’s Matter row filter (reason: %s). Add this child bridge username to Config UI X > Settings > Accessory Control > Instance Blacklist manually.', result.slice('unavailable-'.length))
+      }
+    } catch (error) {
+      this.log.warn('Could not update Config UI X’s Matter row filter: %s', error)
+    }
+
     this.homebridgeUiLayoutPath = getHomebridgeUiLayoutPath(this.api)
     this.homebridgeUiHiddenSerials = getHomebridgeUiHiddenSerials(this.api)
     this.homebridgeUiLayoutRecords = this.homebridgeUiLayoutPath ? readHomebridgeUiAccessoryRecords(this.homebridgeUiLayoutPath) : []
@@ -244,8 +266,7 @@ class TuyaLocalPlatform {
   private _withHomebridgeUiNames(device: TuyaDeviceConfig): TuyaDeviceConfig {
     const deviceId = String(device.id || '').trim()
     const serials = new Set([deviceId, deviceId.slice(8)])
-    const getLayoutRecords = (serviceName: string) =>
-      this.homebridgeUiLayoutRecords.filter((record) => serials.has(record.serial.trim()) && record.name.trim() === serviceName.trim())
+    const getLayoutRecords = (serviceName: string) => this.homebridgeUiLayoutRecords.filter((record) => serials.has(record.serial.trim()) && record.name.trim() === serviceName.trim())
     const addUiServiceOverrides = (baseDevice: TuyaDeviceConfig, overrides: { id: string; type: HomeKitPowerServiceType }[]): TuyaDeviceConfig => {
       if (!overrides.length) return baseDevice
 

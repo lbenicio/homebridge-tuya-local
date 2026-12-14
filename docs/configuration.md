@@ -38,10 +38,27 @@ Add the plugin to the `platforms` array in your Homebridge `config.json`.
 | `hideFromHome`   | No       | Do not publish to Apple Home or Matter; keep the device connected     |
 | `hideFromMatter` | No       | Keep the device in Homebridge, but do not publish it to Matter        |
 
+## Platform Options
+
+| Parameter                  | Default | Description                                                                |
+| -------------------------- | ------- | -------------------------------------------------------------------------- |
+| `hideMatterDuplicatesInUi` | `false` | Hide this bridge's Matter rows in Config UI X while keeping Matter active. |
+
+When `hideMatterDuplicatesInUi` is enabled and both HomeKit and Matter are active, the plugin
+adds the child bridge username to Config UI X's **Accessory Control > Instance Blacklist**.
+This changes the Config UI X platform settings in Homebridge's config file. The filter hides
+Matter rows from the UI only; it does not unregister Matter accessories or remove them from
+Matter controllers. Restart Homebridge after enabling or disabling the option so Config UI X
+loads the updated setting.
+
 Devices hidden in the Homebridge UI accessory layout are excluded from linked control groups.
 Use `hideFromHome: true` to keep a device connected to the plugin but omit it from both Apple
 Home and the Matter bridge. Use `hideFromMatter: true` when the device should remain in Apple
 Home but not be exposed through Matter.
+
+When both protocols are enabled, Homebridge UI displays separate HomeKit and Matter rows. Use
+`hideMatterDuplicatesInUi: true` to show only the HomeKit row while keeping the Matter bridge
+active.
 
 Matching on/off button names are combined into one relay control as described below. Matter
 accessories with the same device name remain separate; only duplicate button endpoints that are
