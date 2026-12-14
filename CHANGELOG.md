@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reorganized the TypeScript source by domain and the tests into domain-specific folders, while expanding accessory and platform coverage.
 - Simplified the README and updated contribution guidance to match the current documentation and scripts.
 
+### Fixed
+
+- Expose temperature and humidity readings on separate Matter sensor endpoints, preventing humidity updates from targeting an unsupported temperature-sensor cluster.
+
 ### Removed
 
 - Removed the VitePress site and build setup, the obsolete configuration examples page, and unused public assets. Documentation remains available as Markdown in the repository.

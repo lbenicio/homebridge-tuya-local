@@ -490,18 +490,21 @@ export default class MatterAccessoryManager {
     const temperatureEndpoint: MatterEndpoint = {
       displayName: context.name || context.id,
       deviceType: matter.deviceTypes.TemperatureSensor,
-      dependencies: [temperatureDp, humidityDp],
-      clusters: (state) => ({
-        temperatureMeasurement: { measuredValue: this.toHundredths(temperature(state)) },
-        relativeHumidityMeasurement: { measuredValue: this.toHundredths(humidity(state)) },
-      }),
+      dependencies: [temperatureDp],
+      clusters: (state) => ({ temperatureMeasurement: { measuredValue: this.toHundredths(temperature(state)) } }),
       getState: (cluster, attribute) => {
         if (cluster === matter.clusterNames.TemperatureMeasurement && attribute === 'measuredValue') return this.toHundredths(temperature(device.state))
-        if (cluster === matter.clusterNames.RelativeHumidityMeasurement && attribute === 'measuredValue') return this.toHundredths(humidity(device.state))
         return undefined
       },
     }
-    return [temperatureEndpoint]
+    const humidityEndpoint: MatterEndpoint = {
+      id: 'humidity',
+      displayName: `${context.name || context.id} Humidity`,
+      deviceType: matter.deviceTypes.HumiditySensor,
+      dependencies: [humidityDp],
+      clusters: (state) => ({ relativeHumidityMeasurement: { measuredValue: this.toHundredths(humidity(state)) } }),
+    }
+    return [temperatureEndpoint, humidityEndpoint]
   }
 
   private createContactEndpoint(matter: MatterApi, device: MatterDevice): MatterEndpoint {

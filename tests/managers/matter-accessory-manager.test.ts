@@ -32,6 +32,7 @@ function createMatterApi() {
       ColorTemperatureLight: { name: 'ColorTemperatureLight' },
       Fan: { name: 'Fan' },
       TemperatureSensor: { name: 'TemperatureSensor' },
+      HumiditySensor: { name: 'HumiditySensor' },
       ContactSensor: { name: 'ContactSensor' },
       GenericSwitch: { name: 'GenericSwitch' },
     },
@@ -84,7 +85,19 @@ describe('MatterAccessoryManager', () => {
 
     const registration = matter.registerPlatformAccessories.mock.calls[0][2][0]
     expect(registration.clusters.temperatureMeasurement.measuredValue).toBe(2600)
-    expect(registration.clusters.relativeHumidityMeasurement.measuredValue).toBe(6800)
+    expect(registration.clusters.relativeHumidityMeasurement).toBeUndefined()
+    expect(registration.parts).toEqual([
+      expect.objectContaining({
+        id: 'humidity',
+        deviceType: matter.deviceTypes.HumiditySensor,
+        clusters: { relativeHumidityMeasurement: { measuredValue: 6800 } },
+      }),
+    ])
+
+    matter.updateAccessoryState.mockClear()
+    device.state['2'] = 70
+    device.emit('change', { '2': 70 }, device.state)
+    await vi.waitFor(() => expect(matter.updateAccessoryState).toHaveBeenCalledWith('uuid-tuya-device', 'relativeHumidityMeasurement', { measuredValue: 7000 }, 'humidity'))
   })
 
   it('maps dimmer controls to power and brightness DPs', async () => {
