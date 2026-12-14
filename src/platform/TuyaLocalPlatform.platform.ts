@@ -40,10 +40,26 @@ import {
 } from '../accessories'
 
 import type { ClassDefMap, LinkedSwitchGroup, TuyaDeviceConfig, TuyaPlatformConfig } from '../types'
+import type { HomeKitPowerServiceType } from '../accessories/Base.accessory'
 
 const PLUGIN_NAME = '@lbenicio/homebridge-tuya-local'
 const UUID_NAMESPACE = 'homebridge-tuya-local'
 const PLATFORM_NAME = 'TuyaLocalPlatform'
+
+function getHomeKitServiceTypeFromUi(value?: string): HomeKitPowerServiceType | undefined {
+  const normalized = String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, '')
+  const serviceTypes: Record<string, HomeKitPowerServiceType> = {
+    switch: 'switch',
+    outlet: 'outlet',
+    light: 'lightbulb',
+    lightbulb: 'lightbulb',
+    fan: 'fan',
+  }
+  return serviceTypes[normalized]
+}
 
 const CLASS_DEF: ClassDefMap = {
   outlet: OutletAccessory,
@@ -228,15 +244,48 @@ class TuyaLocalPlatform {
   private _withHomebridgeUiNames(device: TuyaDeviceConfig): TuyaDeviceConfig {
     const deviceId = String(device.id || '').trim()
     const serials = new Set([deviceId, deviceId.slice(8)])
-    const getCustomName = (serviceName: string): string | undefined => this.homebridgeUiLayoutRecords.find((record) => serials.has(record.serial) && record.name === serviceName && record.customName?.trim())?.customName?.trim()
+    const getLayoutRecords = (serviceName: string) =>
+      this.homebridgeUiLayoutRecords.filter((record) => serials.has(record.serial.trim()) && record.name.trim() === serviceName.trim())
+    const addUiServiceOverrides = (baseDevice: TuyaDeviceConfig, overrides: { id: string; type: HomeKitPowerServiceType }[]): TuyaDeviceConfig => {
+      if (!overrides.length) return baseDevice
+
+      const configured = baseDevice.homeKitServices
+      if (Array.isArray(configured)) {
+        const configuredIds = new Set(
+          configured
+            .map((item: any) => item?.id ?? item?.subtype ?? item?.service)
+            .filter((id: unknown) => id !== undefined && id !== null)
+            .map(String),
+        )
+        const missingOverrides = overrides.filter((override) => !configuredIds.has(override.id))
+        return missingOverrides.length ? { ...baseDevice, homeKitServices: [...configured, ...missingOverrides] } : baseDevice
+      }
+
+      if (configured && typeof configured === 'object') {
+        const merged = { ...(configured as Record<string, unknown>) }
+        let changed = false
+        overrides.forEach(({ id, type }) => {
+          if (Object.prototype.hasOwnProperty.call(merged, id)) return
+          merged[id] = type
+          changed = true
+        })
+        return changed ? { ...baseDevice, homeKitServices: merged } : baseDevice
+      }
+
+      return { ...baseDevice, homeKitServices: overrides }
+    }
 
     if (
       String(device.type || '')
         .trim()
         .toLowerCase() === 'simplelight'
     ) {
-      const customName = getCustomName(String(device.name || '').trim())
-      return customName ? { ...device, name: customName } : device
+      const serviceName = String(device.name || '').trim()
+      const records = getLayoutRecords(serviceName)
+      const customName = records.find((record) => record.customName?.trim())?.customName?.trim()
+      const serviceType = getHomeKitServiceTypeFromUi(records.find((record) => record.customType?.trim())?.customType)
+      const updated = customName ? { ...device, name: customName } : device
+      return addUiServiceOverrides(updated, serviceType ? [{ id: 'primary', type: serviceType }] : [])
     }
 
     if (
@@ -248,12 +297,20 @@ class TuyaLocalPlatform {
 
     const switchCount = Math.min(32, Math.max(1, Math.trunc(Number(device.switchCount)) || 1))
     const configuredNames = Array.isArray(device.switchNames) ? device.switchNames : []
+    const serviceOverrides: { id: string; type: HomeKitPowerServiceType }[] = []
     const switchNames = Array.from({ length: switchCount }, (_value, index) => {
       const configuredName = typeof configuredNames[index] === 'string' ? configuredNames[index].trim() : ''
       const serviceName = configuredName || `${String(device.name || '').trim()} ${index + 1}`
-      return getCustomName(serviceName) || configuredNames[index]
+      const records = getLayoutRecords(serviceName)
+      const serviceType = getHomeKitServiceTypeFromUi(records.find((record) => record.customType?.trim())?.customType)
+      if (serviceType) {
+        serviceOverrides.push({ id: `switch ${index + 1}`, type: serviceType })
+        this.log.info('Applying Homebridge UI service type %s to switch %s on %s.', serviceType, index + 1, device.name)
+      }
+      return records.find((record) => record.customName?.trim())?.customName?.trim() || configuredNames[index]
     })
-    return { ...device, switchNames }
+    const updated = { ...device, switchNames }
+    return addUiServiceOverrides(updated, serviceOverrides)
   }
 
   private _refreshLinkedSwitchGroups(): void {

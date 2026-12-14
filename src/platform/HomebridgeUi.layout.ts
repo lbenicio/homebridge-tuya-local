@@ -5,6 +5,7 @@ export interface HomebridgeUiAccessoryRecord {
   serial: string
   name: string
   customName?: string
+  customType?: string
   hidden?: boolean
 }
 
@@ -68,6 +69,7 @@ export function readHomebridgeUiAccessoryRecords(layoutPath: string): Homebridge
           serial: record.serial,
           name: record.name,
           ...(typeof record.customName === 'string' ? { customName: record.customName } : {}),
+          ...(typeof record.customType === 'string' ? { customType: record.customType } : {}),
           ...(record.hidden === true ? { hidden: true } : {}),
         })
       }
