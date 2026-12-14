@@ -26,17 +26,21 @@ class SwitchAccessory extends BaseAccessory {
     super._registerPlatformAccessory()
   }
 
-  _verifyCachedPlatformAccessory(): void {
-    if (this._justRegistered) return
+  _verifyCachedPlatformAccessory(): boolean {
+    if (this._justRegistered) return false
 
     const switchCount = parseInt(this.device.context.switchCount) || 1
     const groupedDPs = new Set(Array.isArray(this.device.context.groupedSwitchDPs) ? this.device.context.groupedSwitchDPs.map(String) : [])
     const _validServices: any[] = []
+    let servicesChanged = false
     for (let i = 0; i++ < switchCount;) {
       const subtype = 'switch ' + i
       if (groupedDPs.has(String(i))) {
         const groupedService = this._getServiceBySubtype(subtype)
-        if (groupedService) this.accessory.removeService(groupedService)
+        if (groupedService) {
+          this.accessory.removeService(groupedService)
+          servicesChanged = true
+        }
         continue
       }
 
@@ -51,9 +55,15 @@ class SwitchAccessory extends BaseAccessory {
       const staleService = this._getServiceBySubtype(subtype)
       if (!service && staleService) {
         this.accessory.removeService(staleService)
+        servicesChanged = true
       }
-      if (service) this._checkServiceName(service, serviceName)
-      else service = this.accessory.addService(serviceClass, serviceName, subtype)
+      if (service) {
+        if (service.displayName !== serviceName) servicesChanged = true
+        this._checkServiceName(service, serviceName)
+      } else {
+        service = this.accessory.addService(serviceClass, serviceName, subtype)
+        servicesChanged = true
+      }
 
       _validServices.push(service)
     }
@@ -64,11 +74,14 @@ class SwitchAccessory extends BaseAccessory {
       .forEach((service: any) => {
         this.log.info('Removing', service.displayName)
         this.accessory.removeService(service)
+        servicesChanged = true
       })
+
+    return servicesChanged
   }
 
   _registerCharacteristics(dps: DPSState): void {
-    this._verifyCachedPlatformAccessory()
+    const servicesChanged = this._verifyCachedPlatformAccessory()
 
     const { Characteristic } = this.hap
 
@@ -88,6 +101,8 @@ class SwitchAccessory extends BaseAccessory {
         if (characteristics[key]) this._updateBooleanCharacteristic(characteristics[key], changes[key])
       })
     })
+
+    if (servicesChanged) this.platform.api.updatePlatformAccessories?.([this.accessory])
   }
 
   getPower(dp: string, callback: HomebridgeCallback): void {
